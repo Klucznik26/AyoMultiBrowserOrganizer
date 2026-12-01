@@ -106,3 +106,14 @@ about 1.85 seconds, followed by the remaining tail (2.1 seconds total).
 No new dependency, continuous frame timer, or service logic is introduced.
 The signature is static between pulses; all existing controls are retained.
 Visual and build verification on Fedora are pending.
+
+### Signature visibility correction
+
+The original HTML preview's cubic underline geometry is retained exactly.
+Its stroke is increased from 8 to 20 artwork units for a readable ~1.6 px
+line at sidebar scale; solid gold keeps the underline visible. Rust now
+updates an explicit phase property every 16 ms only during an impulse.
+The first pulse starts after 900 ms, subsequent pulses after 4–12 s idle.
+The frame timer is stopped in idle intervals. The Slint overlay is kept
+instantiated and shown during each pulse, with a brighter head and denser tail.
+Fedora runtime verification remains necessary.

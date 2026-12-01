@@ -198,6 +198,7 @@ export component AmboWindow inherits Window {
     min-height: 740px;
     background: Palette.canvas;
     in property <bool> signature-pulse: false;
+    in property <float> signature-phase: 0;
     private property <int> page: 0;
     private property <bool> demo-result: false;
     private property <bool> demo-running: false;
@@ -254,6 +255,7 @@ export component AmboWindow inherits Window {
                     vertical-stretch: 1;
                     min-height: 76px;
                     pulse: root.signature-pulse;
+                    phase: root.signature-phase;
                 }
                 Rectangle { height: 1px; background: Palette.line; }
                 Text { text: I18n.tr-slogan-first; color: Palette.gold; font-size: 15px; }

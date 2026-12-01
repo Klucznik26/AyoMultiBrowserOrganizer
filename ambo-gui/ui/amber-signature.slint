@@ -27,19 +27,11 @@ component SignatureParticle inherits Rectangle {
 
 export component AmberSignature inherits Rectangle {
     in property <bool> pulse: false;
-    private property <float> phase: 0;
+    in property <float> phase: 0;
     // Preserve the artwork aspect ratio in the sidebar's available space.
     private property <length> artwork-width: min(self.width, 176px);
     private property <length> artwork-height: artwork-width * 890 / 2216;
     background: transparent;
-    states [
-        glowing when root.pulse: {
-            phase: 1.14;
-            in {
-                animate phase { duration: 2100ms; easing: linear; }
-            }
-        }
-    ]
     Rectangle {
         width: root.artwork-width; height: root.artwork-height;
         x: (parent.width - self.width) / 2;
@@ -49,27 +41,28 @@ export component AmberSignature inherits Rectangle {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
             source: @image-url("../assets/amber-signature.svg");
         }
-        if root.pulse : Rectangle {
+        Rectangle {
+            visible: root.pulse;
             x: 0px; y: 0px; width: parent.width; height: parent.height;
             background: transparent;
-            for i in 30 : SignatureParticle {
+            for i in 40 : SignatureParticle {
                 canvas-width: root.artwork-width;
                 canvas-height: root.artwork-height;
-                position: root.phase - (30-i)*0.0045;
-                diameter: (1.2 + i*0.065)*1px;
-                strength: (i+1)/30 * (0.25 + 0.75*(i+1)/30)*0.95;
+                position: root.phase - (40-i)*0.0035;
+                diameter: (1.5 + i*0.065)*1px;
+                strength: (i+1)/40 * (0.25 + 0.75*(i+1)/40)*0.95;
             }
             SignatureParticle {
                 canvas-width: root.artwork-width; canvas-height: root.artwork-height;
-                position: root.phase; diameter: 13px; tint: #f39c34; strength: 0.16;
+                position: root.phase; diameter: 14px; tint: #f39c34; strength: 0.25;
             }
             SignatureParticle {
                 canvas-width: root.artwork-width; canvas-height: root.artwork-height;
-                position: root.phase; diameter: 8px; tint: #ffc66a; strength: 0.38;
+                position: root.phase; diameter: 9px; tint: #ffc66a; strength: 0.5;
             }
             SignatureParticle {
                 canvas-width: root.artwork-width; canvas-height: root.artwork-height;
-                position: root.phase; diameter: 4px; tint: #fff1bd;
+                position: root.phase; diameter: 5px; tint: #fff1bd;
             }
             SignatureParticle {
                 canvas-width: root.artwork-width; canvas-height: root.artwork-height;
