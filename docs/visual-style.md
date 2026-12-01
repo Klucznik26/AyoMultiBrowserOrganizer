@@ -72,7 +72,16 @@ The 1800 ms orbit timing is unchanged. Visual verification is pending.
 Six-page mockup with the agreed visual scope. Navigation, local text inputs,
 switches and selections, plus the illustrative rule test and service toggle,
 are UI-only. Statistics, folder paths, operations and status are examples.
-No daemon, filesystem access, persistence, real rule evaluation, language
-switching, folder picker, notifications, undo or external-link launch is wired.
+No daemon, filesystem access, persistence, real rule evaluation,
+folder picker, notifications, undo or external-link launch is wired.
 The accepted Amber Orbit component is unchanged. Review on Fedora before
 attaching any real functions. Animated statistic values remain to be added.
+
+## UI language selection
+
+The full preview uses a separate reactive Slint catalog in i18n.slint.
+Polish is the initial locale, with English and Ukrainian selectable in Settings.
+The interface updates immediately without restart, including notices and sample
+statistics. Locale choice is not persisted yet; example paths stay literal and
+are never accessed. Other controls remain UI-only. Test translations and layout
+on Fedora, especially at minimum window size.
