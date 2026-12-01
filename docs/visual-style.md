@@ -94,3 +94,15 @@ line with a 112 px luminous wake. The wake and head fade over 240 ms on
 completion, leaving the completed line. The translated example result is
 shown when the animation ends. Reset clears the preview. No repeated timer,
 real rule evaluation or filesystem access is introduced. Amber Orbit is unchanged.
+
+## Amber Signature
+
+A transparent vector signature occupies the free sidebar area below About,
+above the existing slogan. Its original letter outlines and underline are
+stored in assets/amber-signature.svg. The native Slint overlay follows the
+same two cubic Bezier curves. Rust schedules a cosmetic pulse using one-shot
+GUI timers with a randomized 4–12 second idle interval. Each passage takes
+about 1.85 seconds, followed by the remaining tail (2.1 seconds total).
+No new dependency, continuous frame timer, or service logic is introduced.
+The signature is static between pulses; all existing controls are retained.
+Visual and build verification on Fedora are pending.
