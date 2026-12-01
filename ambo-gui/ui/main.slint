@@ -40,16 +40,17 @@ component Action inherits Rectangle {
     height: 44px;
     min-width: 132px;
     border-radius: 9px;
-    border-width: 1px;
-    border-color: root.primary ? #f3ad50 : Palette.line;
-    background: root.primary ? (hit.pressed ? #c77922 : hit.has-hover ? #ffb34e : #e89636) : (hit.has-hover ? #39281b : #261e17);
-    animate background { duration: 220ms; easing: ease-out; }
+    // Dark interior preserves contrast with the luminous amber edge.
+    border-width: 2px;
+    border-color: hit.has-hover ? #d87b28 : root.primary ? #a9692e : #89582d;
+    background: hit.pressed ? #21160f : hit.has-hover ? #39291b : root.primary ? #302116 : #291e16;
+    animate background, border-color { duration: 220ms; easing: ease-out; }
     Text {
         width: parent.width;
         height: 22px;
         y: (parent.height - self.height) / 2 + (hit.pressed ? 3px : 0px);
         animate y { duration: 120ms; easing: ease-out; }
-        text: root.label; color: root.primary ? #211409 : Palette.ink;
+        text: root.label; color: Palette.gold;
         horizontal-alignment: center; vertical-alignment: center;
         font-size: 14px; font-weight: 600;
     }

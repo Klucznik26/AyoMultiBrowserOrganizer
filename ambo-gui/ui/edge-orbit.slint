@@ -8,8 +8,8 @@ component EdgeParticle inherits Rectangle {
     in property <length> diameter: 4px;
     in property <bool> is-head: false;
 
-    private property <float> inset: 1.5;
-    private property <float> radius: 7.5;
+    private property <float> inset: 1;
+    private property <float> radius: 8;
     private property <float> straight-x: track-w / 2 - inset - radius;
     private property <float> straight-y: track-h - 2 * (inset + radius);
     private property <float> arc: 1.57079632679 * radius;
@@ -39,7 +39,7 @@ component EdgeParticle inherits Rectangle {
     x: (mirrored ? track-w - cx : cx) * 1px - self.width / 2;
     y: (mirrored ? track-h - cy : cy) * 1px - self.height / 2;
     border-radius: diameter / 2;
-    background: is-head ? #fff3c9 : #f6a437;
+    background: is-head ? #fff3c9 : #ffb14b;
     opacity: strength;
 
     if root.is-head : Rectangle {
@@ -59,7 +59,7 @@ export component EdgeOrbit inherits Rectangle {
     private property <float> phase: 0;
     private property <float> track-w: self.width / 1px;
     private property <float> track-h: self.height / 1px;
-    private property <float> loop-length: 2 * (track-w + track-h - 36 + 2 * 1.57079632679 * 7.5);
+    private property <float> loop-length: 2 * (track-w + track-h - 36 + 2 * 1.57079632679 * 8);
     background: transparent;
     visible: root.active;
 
@@ -78,32 +78,32 @@ export component EdgeOrbit inherits Rectangle {
     ]
 
     // Overlapping particles provide a tapering trail behind each bright head.
-    for i in 18 : EdgeParticle {
+    for i in 30 : EdgeParticle {
         track-w: root.track-w;
         track-h: root.track-h;
-        distance: root.phase * root.loop-length - (18 - i) * 2.2;
-        diameter: (1.7 + i * 0.18) * 1px;
-        strength: (i + 1) / 18 * 0.72;
+        distance: root.phase * root.loop-length - (30 - i) * 1.35;
+        diameter: (1.5 + i * 0.09) * 1px;
+        strength: (i + 1) / 30 * (i + 1) / 30 * 0.85;
     }
-    for i in 18 : EdgeParticle {
+    for i in 30 : EdgeParticle {
         track-w: root.track-w;
         track-h: root.track-h;
-        distance: root.phase * root.loop-length + root.loop-length / 2 - (18 - i) * 2.2;
-        diameter: (1.7 + i * 0.18) * 1px;
-        strength: (i + 1) / 18 * 0.72;
+        distance: root.phase * root.loop-length + root.loop-length / 2 - (30 - i) * 1.35;
+        diameter: (1.5 + i * 0.09) * 1px;
+        strength: (i + 1) / 30 * (i + 1) / 30 * 0.85;
     }
     EdgeParticle {
         track-w: root.track-w;
         track-h: root.track-h;
         distance: root.phase * root.loop-length;
-        diameter: 5px;
+        diameter: 4.5px;
         is-head: true;
     }
     EdgeParticle {
         track-w: root.track-w;
         track-h: root.track-h;
         distance: root.phase * root.loop-length + root.loop-length / 2;
-        diameter: 5px;
+        diameter: 4.5px;
         is-head: true;
     }
 }

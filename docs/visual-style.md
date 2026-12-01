@@ -53,6 +53,16 @@ Prototype for action buttons: two luminous heads start at top and bottom
 centres, moving clockwise along the rounded border with tapered gold-orange
 trails. One full revolution takes 1800 ms; it repeats only while hovered.
 Leaving the control hides the effect and resets its position. The reusable
-Slint component uses 36 trail particles and two heads, with no external assets.
+Slint component uses 60 trail particles and two heads, with no external assets.
 Initial rollout is limited to View rules and Preview match / Reset preview.
 Visual tuning, compilation on Fedora and idle/hover GPU measurements remain open.
+
+### Button contrast refinement
+
+Use dark brown interiors (#291E16 / #302116), gold labels (#E3BC67),
+and a 2 px orange outline (#89582D idle, #A9692E primary idle,
+#D87B28 hovered). Keep the interior dark while hovered. The particle
+path follows the outline centre (1 px inset, 8 px corner radius).
+The tails use 30 densely spaced particles per head with quadratic opacity
+falloff to reduce visible gaps. This replaces the solid orange action fill.
+The 1800 ms orbit timing is unchanged. Visual verification is pending.
