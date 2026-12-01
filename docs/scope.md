@@ -26,3 +26,7 @@ No extra functions beyond the agreed scope for now.
 
 Current state: visual prototype only; example data are not actual history.
 The existing Python prototype is not changed by this GUI.
+
+## Technology constraint
+
+Keep AMBO a native Rust + Slint desktop application. Do not introduce JavaScript, HTML/CSS-based UI, WebView or an embedded browser engine. Use Slint for animations and controls, SVG for vector artwork, and Rust for application logic.
