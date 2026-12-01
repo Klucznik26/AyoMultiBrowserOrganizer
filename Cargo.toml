@@ -1,0 +1,3 @@
+[workspace]
+members = ["ambo-gui"]
+resolver = "3"

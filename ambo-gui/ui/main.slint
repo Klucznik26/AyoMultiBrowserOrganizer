@@ -1,0 +1,56 @@
+import { Button } from "std-widgets.slint";
+
+export component AmboWindow inherits Window {
+    title: "AMBO 0.1 Alpha";
+    preferred-width: 760px;
+    preferred-height: 440px;
+    background: #101623;
+    in-out property <bool> verified: false;
+
+    VerticalLayout {
+        padding: 32px;
+        spacing: 18px;
+        Text {
+            text: "AMBO";
+            color: #54dfc2;
+            font-size: 44px;
+            font-weight: 700;
+        }
+        Text {
+            text: "Ayo Multi-Browser Organizer";
+            color: #e2e8f0;
+            font-size: 22px;
+        }
+        Rectangle {
+            border-radius: 12px;
+            background: #1b2535;
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: 24px;
+                spacing: 12px;
+                Text {
+                    text: "Rust + Slint";
+                    font-size: 25px;
+                    color: #e2e8f0;
+                }
+                Text {
+                    text: root.verified ? "UI interaction OK" : "Graphics smoke test";
+                    color: root.verified ? #54dfc2 : #a9b8cb;
+                    font-size: 18px;
+                }
+                Text {
+                    text: "Prototype only — no files are moved.";
+                    color: #a9b8cb;
+                }
+                Button {
+                    text: "Test UI";
+                    clicked => { root.verified = !root.verified; }
+                }
+            }
+        }
+        Text {
+            text: "Your downloads, your rules.";
+            color: #a9b8cb;
+        }
+    }
+}
