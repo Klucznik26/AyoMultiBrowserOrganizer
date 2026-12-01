@@ -1,0 +1,71 @@
+// Amber Trail: a single travelling light draws a persistent amber line.
+// This is a finite UI-only animation, not actual rule evaluation progress.
+export component AmberTrail inherits Rectangle {
+    in property <bool> active: false;
+    private property <float> progress: 0;
+    out property <bool> complete: root.active && root.progress >= 1;
+    height: 7px;
+    border-radius: 3.5px;
+    background: #493626;
+
+    states [
+        drawing when root.active: {
+            progress: 1;
+            in {
+                animate progress { duration: 1450ms; easing: ease-in-out; }
+            }
+        }
+    ]
+
+    // The line remains after the light has reached the end.
+    Rectangle {
+        x: 0px; y: 0px;
+        width: root.width * root.progress;
+        height: root.height;
+        border-radius: 3.5px;
+        background: @linear-gradient(90deg, #d4a84f 0%, #f39c34 100%);
+        clip: true;
+
+        // Local luminous wake behind the leading point.
+        Rectangle {
+            x: parent.width - self.width;
+            y: 0px;
+            width: min(parent.width, 112px);
+            height: parent.height;
+            border-radius: 3.5px;
+            background: @linear-gradient(90deg, #f39c3400 0%, #ffc66a80 65%, #fff1bdd9 100%);
+            opacity: root.active && !root.complete ? 1 : 0;
+            animate opacity { duration: 240ms; easing: ease-out; }
+        }
+    }
+
+    // Soft concentric halos and a warm white core.
+    // The centre tracks the end of the line, clamped within its endpoints.
+    Rectangle {
+        width: 16px; height: 16px;
+        x: min(root.width, max(0px, root.width * root.progress)) - self.width / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: 8px;
+        background: #f39c3425;
+        opacity: root.active && !root.complete ? 1 : 0;
+        animate opacity { duration: 240ms; easing: ease-out; }
+        Rectangle {
+            width: 11px; height: 11px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 5.5px; background: #ffce6a65;
+        }
+        Rectangle {
+            width: 7px; height: 7px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 3.5px; background: #fff1bd;
+        }
+        Rectangle {
+            width: 3px; height: 3px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 1.5px; background: #fff9e6;
+        }
+    }
+}

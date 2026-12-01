@@ -42,7 +42,7 @@ The palette, proportions and typography can be revised after visual review.
 
 - 360 ms sliding orange navigation marker.
 - 420 ms horizontal transition between persistent pages in a clipped viewport.
-- 650 ms animated sample rule bar, only when requested by the user.
+- 1450 ms Amber Trail sample rule bar, only when requested by the user.
 - No animations or periodic timers while idle. The sample bar is not a real
   progress indicator and does not run the sorting engine.
 - Fedora visual testing and reduced-motion / keyboard support remain open.
@@ -85,3 +85,12 @@ The interface updates immediately without restart, including notices and sample
 statistics. Locale choice is not persisted yet; example paths stay literal and
 are never accessed. Other controls remain UI-only. Test translations and layout
 on Fedora, especially at minimum window size.
+
+## Amber Trail
+
+The rule-test preview now uses a reusable linear Amber Trail component.
+A warm-white head travels left to right in 1450 ms, drawing a gold-to-orange
+line with a 112 px luminous wake. The wake and head fade over 240 ms on
+completion, leaving the completed line. The translated example result is
+shown when the animation ends. Reset clears the preview. No repeated timer,
+real rule evaluation or filesystem access is introduced. Amber Orbit is unchanged.

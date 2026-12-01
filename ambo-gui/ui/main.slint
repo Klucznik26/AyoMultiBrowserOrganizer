@@ -1,3 +1,4 @@
+import { AmberTrail } from "amber-trail.slint";
 import { I18n } from "i18n.slint";
 import { EdgeOrbit } from "edge-orbit.slint";
 
@@ -381,15 +382,10 @@ export component AmboWindow inherits Window {
                                     Action { label: root.demo-result ? I18n.tr-reset-preview : I18n.tr-test-rule; activated => { root.demo-result = !root.demo-result; } }
                                     Action { label: I18n.tr-save-rule; primary: true; activated => { root.unavailable(); } }
                                 }
-                                Rectangle {
-                                    height: 7px; border-radius: 3.5px; background: #493626;
-                                    Rectangle {
-                                        x: 0px; y: 0px; width: root.demo-result ? parent.width : 0px; height: parent.height;
-                                        border-radius: 3.5px; background: @linear-gradient(90deg, #d4a84f 0%, #f39c34 100%);
-                                        animate width { duration: 650ms; easing: ease-in-out; }
-                                    }
+                                rule-trail := AmberTrail { active: root.demo-result; }
+                                Caption {
+                                    text: !root.demo-result ? I18n.tr-test-empty : rule-trail.complete ? I18n.tr-test-result : I18n.tr-test-running;
                                 }
-                                Caption { text: root.demo-result ? I18n.tr-test-result : I18n.tr-test-empty; }
                                 Rectangle { vertical-stretch: 1; background: transparent; }
                             }
                         }
