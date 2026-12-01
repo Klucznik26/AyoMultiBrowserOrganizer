@@ -19,7 +19,7 @@ Ayo projects.
 
 Use metallic gradients sparingly (logo and introductory panel).
 No continuous animation, blue or turquoise accents, or large neon glows.
-Buttons have 9 px corners and 150–160 ms hover transitions. Panels have
+Buttons have 9 px corners, 220 ms hover transitions and a 120 ms press movement. Panels have
 15–16 px corners. Use the system font for now, with distinct type sizes.
 Keep native window decorations for desktop integration.
 
@@ -37,3 +37,12 @@ is controlled. The default 30 second interval is a design value only.
 Review the prototype on Fedora at normal and high DPI. Keyboard navigation
 and accessibility of the custom controls still need implementation and testing.
 The palette, proportions and typography can be revised after visual review.
+
+## Motion pass
+
+- 360 ms sliding orange navigation marker.
+- 420 ms horizontal transition between persistent pages in a clipped viewport.
+- 650 ms animated sample rule bar, only when requested by the user.
+- No continuous animations or periodic timers. The sample bar is not a real
+  progress indicator and does not run the sorting engine.
+- Fedora visual testing and reduced-motion / keyboard support remain open.
