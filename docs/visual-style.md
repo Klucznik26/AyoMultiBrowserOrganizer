@@ -25,8 +25,8 @@ Keep native window decorations for desktop integration.
 
 ## Navigation
 
-Overview, Rules, Activity and Settings. Folders belong to rules rather
-than a separate manager. Avoid charts that don't communicate useful data.
+Overview, Rules, Paths, History, Settings and About. Paths has its own
+page. Avoid charts that don't communicate useful data.
 
 ## First design preview
 
@@ -66,3 +66,13 @@ path follows the outline centre (1 px inset, 8 px corner radius).
 The tails use 30 densely spaced particles per head with quadratic opacity
 falloff to reduce visible gaps. This replaces the solid orange action fill.
 The 1800 ms orbit timing is unchanged. Visual verification is pending.
+
+## Full UI preview
+
+Six-page mockup with the agreed visual scope. Navigation, local text inputs,
+switches and selections, plus the illustrative rule test and service toggle,
+are UI-only. Statistics, folder paths, operations and status are examples.
+No daemon, filesystem access, persistence, real rule evaluation, language
+switching, folder picker, notifications, undo or external-link launch is wired.
+The accepted Amber Orbit component is unchanged. Review on Fedora before
+attaching any real functions. Animated statistic values remain to be added.

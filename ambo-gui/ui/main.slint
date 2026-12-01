@@ -97,15 +97,113 @@ component RuleRow inherits Rectangle {
     }
 }
 
+// Local-only controls for the design preview.
+component Heading inherits Text {
+    color: Palette.ink; font-size: 19px; font-weight: 600;
+}
+component MutedText inherits Text {
+    color: Palette.muted; font-size: 13px;
+}
+component RuleField inherits Rectangle {
+    in property <string> label;
+    in property <string> example;
+    height: 57px;
+    background: transparent;
+    VerticalLayout {
+        spacing: 5px;
+        Caption { text: root.label; }
+        Rectangle {
+            height: 36px;
+            border-radius: 7px; border-width: 1px;
+            border-color: entry.has-focus ? Palette.orange : Palette.line;
+            background: #17120f; clip: true;
+            entry := TextInput {
+                x: 10px; width: parent.width - 20px;
+                text: root.example;
+                color: Palette.ink; font-size: 14px;
+                vertical-alignment: center; single-line: true;
+                selection-background-color: #89582d;
+                selection-foreground-color: Palette.ink;
+            }
+        }
+    }
+}
+component DemoSwitch inherits Rectangle {
+    in-out property <bool> checked: false;
+    width: 48px; height: 26px; border-radius: 13px;
+    background: checked ? #b9762b : #493626;
+    animate background { duration: 220ms; }
+    Rectangle {
+        width: 18px; height: 18px; y: 4px;
+        x: root.checked ? 26px : 4px;
+        border-radius: 9px; background: Palette.ink;
+        animate x { duration: 220ms; easing: ease-in-out; }
+    }
+    TouchArea { clicked => { root.checked = !root.checked; } }
+}
+component ChoiceChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    callback activated();
+    height: 36px;
+    background: selected ? #3d2c1c : #191410;
+    border-width: 1px; border-color: selected ? Palette.orange : Palette.line;
+    border-radius: 7px;
+    animate background, border-color { duration: 180ms; }
+    Text {
+        text: root.label; color: root.selected ? Palette.gold : Palette.muted;
+        font-size: 13px; horizontal-alignment: center; vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.activated(); } }
+}
+component Metric inherits Panel {
+    in property <string> label;
+    in property <string> value;
+    in property <string> detail;
+    height: 112px;
+    VerticalLayout {
+        padding: 16px; spacing: 5px;
+        Caption { text: root.label; }
+        Text { text: root.value; color: Palette.gold; font-size: 30px; font-weight: 600; }
+        Caption { text: root.detail; }
+    }
+}
+component HistoryLine inherits Rectangle {
+    in property <string> name;
+    in property <string> route;
+    in property <string> size-label;
+    in property <string> result;
+    in property <bool> failed: false;
+    background: #291f17; border-radius: 8px; height: 48px;
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 12px; spacing: 12px;
+        VerticalLayout {
+            spacing: 3px; alignment: center;
+            Text { text: root.name; color: Palette.ink; font-size: 14px; }
+            Caption { text: root.route; }
+        }
+        Text { width: 75px; text: root.size-label; color: Palette.muted; font-size: 13px; vertical-alignment: center; }
+        Text { width: 95px; text: root.result; color: root.failed ? #ed9671 : Palette.gold; font-size: 13px; vertical-alignment: center; }
+    }
+}
+
 export component AmboWindow inherits Window {
     title: "AMBO 0.1 Alpha — Design preview";
-    preferred-width: 1010px;
-    preferred-height: 660px;
-    min-width: 880px;
-    min-height: 610px;
+    preferred-width: 1120px;
+    preferred-height: 780px;
+    min-width: 1000px;
+    min-height: 740px;
     background: Palette.canvas;
     private property <int> page: 0;
     private property <bool> demo-result: false;
+    private property <bool> demo-running: false;
+    private property <int> demo-language: 1;
+    private property <int> demo-collision: 0;
+    private property <int> history-period: 3;
+    private property <string> notice: "Preview only — no files or settings are changed.";
+    private function unavailable() {
+        root.notice = "Design preview: this action is not connected yet.";
+    }
 
     HorizontalLayout {
         spacing: 0px;
@@ -130,13 +228,15 @@ export component AmboWindow inherits Window {
                 Rectangle { height: 1px; background: Palette.line; }
                 Caption { text: "WORKSPACE"; height: 25px; vertical-alignment: center; }
                 Rectangle {
-                    height: 220px;
+                    height: 336px;
                     VerticalLayout {
                         spacing: 12px;
                         NavItem { label: "Overview"; number: "01"; selected: root.page == 0; activated => { root.page = 0; } }
                         NavItem { label: "Rules"; number: "02"; selected: root.page == 1; activated => { root.page = 1; } }
-                        NavItem { label: "Activity"; number: "03"; selected: root.page == 2; activated => { root.page = 2; } }
-                        NavItem { label: "Settings"; number: "04"; selected: root.page == 3; activated => { root.page = 3; } }
+                        NavItem { label: "Paths"; number: "03"; selected: root.page == 2; activated => { root.page = 2; } }
+                        NavItem { label: "History"; number: "04"; selected: root.page == 3; activated => { root.page = 3; } }
+                        NavItem { label: "Settings"; number: "05"; selected: root.page == 4; activated => { root.page = 4; } }
+                        NavItem { label: "About"; number: "06"; selected: root.page == 5; activated => { root.page = 5; } }
                     }
                     Rectangle {
                         x: 0px;
@@ -162,7 +262,7 @@ export component AmboWindow inherits Window {
                     spacing: 5px;
                     Caption { text: "AYO MULTI-BROWSER ORGANIZER"; }
                     Text {
-                        text: root.page == 0 ? "A place for everything." : root.page == 1 ? "Sorting rules" : root.page == 2 ? "Recent activity" : "Preferences";
+                        text: root.page == 0 ? "A place for everything." : root.page == 1 ? "Sorting rules" : root.page == 2 ? "Folders & paths" : root.page == 3 ? "History & statistics" : root.page == 4 ? "Preferences" : "About AMBO";
                         color: Palette.ink; font-size: 29px; font-weight: 700;
                     }
                 }
@@ -175,118 +275,276 @@ export component AmboWindow inherits Window {
 
             viewport := Rectangle {
                 vertical-stretch: 1;
-                min-height: 390px;
+                min-height: 540px;
                 clip: true;
                 Rectangle {
                     x: -root.page * viewport.width;
                     y: 0px;
-                    width: 4 * viewport.width;
+                    width: 6 * viewport.width;
                     height: viewport.height;
                     animate x { duration: 420ms; easing: ease-in-out; }
                     VerticalLayout {
-                        x: 0px; y: 0px;
+                        x: 0 * viewport.width; y: 0px;
                         width: viewport.width; height: viewport.height;
-                        spacing: 16px;
+                        spacing: 14px;
                         Rectangle {
-                            height: 152px; border-radius: 16px; border-width: 1px; border-color: #76512c;
+                            height: 132px; border-radius: 16px; border-width: 1px; border-color: #76512c;
                             background: @linear-gradient(115deg, #37251a 0%, #251b15 68%, #201813 100%);
                             VerticalLayout {
-                                padding: 20px; spacing: 8px;
+                                padding: 19px; spacing: 6px;
                                 Caption { text: "01 / ORGANIZER"; color: Palette.gold; }
-                                Text { text: "Less clutter. More control."; color: Palette.ink; font-size: 23px; font-weight: 600; }
-                                Text { text: "Sort downloads by origin and file type."; color: Palette.muted; font-size: 14px; }
-                                Text { text: "Engine not connected in this preview."; color: Palette.gold; font-size: 12px; }
+                                Text { text: "Less clutter. More control."; color: Palette.ink; font-size: 24px; font-weight: 600; }
+                                MutedText { text: "Sort downloads by origin and file type."; }
+                                Caption { text: "SERVICE NOT CONNECTED · DESIGN PREVIEW"; color: Palette.gold; }
                             }
                         }
                         HorizontalLayout {
                             spacing: 12px;
-                            Panel {
-                                height: 94px;
+                            Metric { label: "FILES MOVED"; value: "2 846"; detail: "All time · example"; }
+                            Metric { label: "DATA MOVED"; value: "18.74 GB"; detail: "All time · example"; }
+                            Metric { label: "SCAN INTERVAL"; value: "30 s"; detail: "Design default"; }
+                        }
+                        Panel {
+                            height: 90px;
+                            HorizontalLayout {
+                                padding: 15px; spacing: 12px;
                                 VerticalLayout {
-                                    padding: 15px; spacing: 4px;
-                                    Caption { text: "SCAN INTERVAL / DEFAULT"; }
-                                    Text { text: "30 s"; color: Palette.gold; font-size: 30px; font-weight: 600; }
+                                    spacing: 5px; alignment: center;
+                                    Heading { text: "Background service"; }
+                                    Caption { text: root.demo-running ? "Simulated: running · no real service" : "Not connected · no real service"; }
                                 }
-                            }
-                            Panel {
-                                height: 94px;
-                                VerticalLayout {
-                                    padding: 15px; spacing: 4px;
-                                    Caption { text: "MONITOR / PREVIEW"; }
-                                    Text { text: "Not connected"; color: Palette.ink; font-size: 22px; font-weight: 600; }
-                                }
+                                Action { label: root.demo-running ? "Stop" : "Start"; width: 138px; primary: true; activated => { root.demo-running = !root.demo-running; } }
                             }
                         }
                         Panel {
                             vertical-stretch: 1;
                             VerticalLayout {
-                                padding: 16px; spacing: 10px;
+                                padding: 15px; spacing: 10px;
                                 HorizontalLayout {
-                                    Text { text: "Sorting preview"; color: Palette.ink; font-size: 17px; font-weight: 600; vertical-alignment: center; }
-                                    Action { label: "View rules"; width: 132px; activated => { root.page = 1; } }
+                                    Heading { text: "Recent activity · example"; vertical-alignment: center; }
+                                    Action { label: "View history"; width: 132px; activated => { root.page = 3; } }
                                 }
-                                RuleRow { source: "chatgpt.com"; formats: "Images only · example"; destination: "Ayo"; }
+                                HistoryLine { name: "image.png"; route: "Downloads → Ayo"; size-label: "2.4 MB"; result: "Moved"; }
+                                HistoryLine { name: "source.zip"; route: "Downloads → GitHub"; size-label: "34 MB"; result: "Moved"; }
                                 Rectangle { vertical-stretch: 1; background: transparent; }
                             }
                         }
                     }
 
-                    Panel {
+                    VerticalLayout {
                         x: 1 * viewport.width; y: 0px;
                         width: viewport.width; height: viewport.height;
-                        VerticalLayout {
-                            padding: 20px; spacing: 14px;
-                            Caption { text: "EXAMPLE RULE / NOT SAVED"; }
-                            RuleRow { source: "chatgpt.com"; formats: "PNG · JPG · WEBP · other images"; destination: "Ayo"; }
-                            Text { text: "Unmatched downloads remain in their original folder."; color: Palette.muted; font-size: 14px; wrap: word-wrap; }
-                            Action { label: root.demo-result ? "Reset preview" : "Preview match"; primary: true; activated => { root.demo-result = !root.demo-result; } }
-                            Rectangle {
-                                height: 8px; border-radius: 4px; background: #493626;
-                                Rectangle {
-                                    x: 0px; y: 0px;
-                                    width: root.demo-result ? parent.width : 0px;
-                                    height: parent.height;
-                                    border-radius: 4px;
-                                    background: @linear-gradient(90deg, #d4a84f 0%, #f39c34 100%);
-                                    animate width { duration: 650ms; easing: ease-in-out; }
+                        spacing: 14px;
+                        Panel {
+                            height: 142px;
+                            VerticalLayout {
+                                padding: 13px; spacing: 9px;
+                                HorizontalLayout {
+                                    Heading { text: "Rules · example"; vertical-alignment: center; }
+                                    Action { label: "Add rule"; width: 132px; primary: true; activated => { root.unavailable(); } }
+                                    Action { label: "Edit"; width: 132px; activated => { root.unavailable(); } }
+                                    Action { label: "Delete"; width: 132px; activated => { root.unavailable(); } }
                                 }
+                                RuleRow { source: "01 · chatgpt.com"; formats: "Images only · example"; destination: "Ayo"; }
                             }
-                            Text { text: root.demo-result ? "Example: image.png → Ayo/image.png (no files moved)" : "Click to preview an example match."; color: Palette.gold; font-size: 14px; wrap: word-wrap; }
-                            Rectangle { vertical-stretch: 1; background: transparent; }
+                        }
+                        Panel {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                padding: 15px; spacing: 10px;
+                                HorizontalLayout {
+                                    Heading { text: "Rule editor · unsaved sample"; vertical-alignment: center; }
+                                    Caption { text: "ACTIVE"; vertical-alignment: center; }
+                                    DemoSwitch { checked: true; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    RuleField { label: "NAME"; example: "ChatGPT images"; }
+                                    RuleField { label: "SOURCE DOMAIN"; example: "chatgpt.com"; }
+                                }
+                                RuleField { label: "EXTENSIONS"; example: "png, jpg, jpeg, webp, gif"; }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    RuleField { label: "WATCHED FOLDER"; example: "~/Downloads"; }
+                                    RuleField { label: "DESTINATION"; example: "~/Downloads/Ayo"; }
+                                }
+                                Caption { text: "IF A FILE WITH THE SAME NAME EXISTS"; }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    ChoiceChip { label: "Rename"; selected: root.demo-collision == 0; activated => { root.demo-collision = 0; } }
+                                    ChoiceChip { label: "Skip"; selected: root.demo-collision == 1; activated => { root.demo-collision = 1; } }
+                                }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Action { label: "Move up"; activated => { root.unavailable(); } }
+                                    Action { label: "Move down"; activated => { root.unavailable(); } }
+                                    Action { label: root.demo-result ? "Reset preview" : "Test rule"; activated => { root.demo-result = !root.demo-result; } }
+                                    Action { label: "Save rule"; primary: true; activated => { root.unavailable(); } }
+                                }
+                                Rectangle {
+                                    height: 7px; border-radius: 3.5px; background: #493626;
+                                    Rectangle {
+                                        x: 0px; y: 0px; width: root.demo-result ? parent.width : 0px; height: parent.height;
+                                        border-radius: 3.5px; background: @linear-gradient(90deg, #d4a84f 0%, #f39c34 100%);
+                                        animate width { duration: 650ms; easing: ease-in-out; }
+                                    }
+                                }
+                                Caption { text: root.demo-result ? "Illustration: image.png → Ayo/image.png · not a real test" : "No rule is saved and no files are moved."; }
+                                Rectangle { vertical-stretch: 1; background: transparent; }
+                            }
                         }
                     }
 
-                    Panel {
+                    VerticalLayout {
                         x: 2 * viewport.width; y: 0px;
                         width: viewport.width; height: viewport.height;
-                        VerticalLayout {
-                            padding: 24px; spacing: 10px;
-                            Text { text: "No activity yet"; color: Palette.gold; font-size: 24px; }
-                            Text { text: "Download history will appear when the engine is connected."; color: Palette.muted; font-size: 14px; wrap: word-wrap; }
-                            Rectangle { vertical-stretch: 1; background: transparent; }
+                        spacing: 14px;
+                        Panel {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                padding: 20px; spacing: 15px;
+                                Heading { text: "Watched folders"; }
+                                MutedText { text: "Choose where AMBO looks for downloaded files."; }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    RuleField { label: "WATCHED DIRECTORY"; example: "~/Downloads"; }
+                                    Action { label: "Browse…"; width: 132px; activated => { root.unavailable(); } }
+                                }
+                                HorizontalLayout { spacing: 10px; Action { label: "Add folder"; primary: true; activated => { root.unavailable(); } } Action { label: "Remove"; activated => { root.unavailable(); } } Rectangle { horizontal-stretch: 1; background: transparent; } }
+                                Rectangle { height: 1px; background: Palette.line; }
+                                Heading { text: "Destination folders"; }
+                                MutedText { text: "Folder paths assigned to sorting rules."; }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    RuleField { label: "AYO"; example: "~/Downloads/Ayo"; }
+                                    Action { label: "Browse…"; width: 132px; activated => { root.unavailable(); } }
+                                }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    RuleField { label: "GITHUB"; example: "~/Downloads/GitHub"; }
+                                    Action { label: "Browse…"; width: 132px; activated => { root.unavailable(); } }
+                                }
+                                HorizontalLayout { spacing: 10px; Action { label: "Add folder"; primary: true; activated => { root.unavailable(); } } Action { label: "Remove"; activated => { root.unavailable(); } } Rectangle { horizontal-stretch: 1; background: transparent; } }
+                                Rectangle { vertical-stretch: 1; background: transparent; }
+                                Caption { text: "Illustrative paths only · folder picker not connected."; }
+                            }
                         }
                     }
 
-                    Panel {
+                    VerticalLayout {
                         x: 3 * viewport.width; y: 0px;
                         width: viewport.width; height: viewport.height;
-                        VerticalLayout {
-                            padding: 24px; spacing: 12px;
-                            Caption { text: "DESIGN DEFAULTS / READ ONLY"; }
-                            Text { text: "Scan interval: 30 seconds"; color: Palette.ink; font-size: 18px; }
-                            Text { text: "Theme: Amber & Gold"; color: Palette.ink; font-size: 18px; }
-                            Text { text: "Configuration and service controls are not connected yet."; color: Palette.muted; font-size: 14px; wrap: word-wrap; }
-                            Rectangle { vertical-stretch: 1; background: transparent; }
+                        spacing: 14px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            ChoiceChip { label: "Today"; selected: root.history-period == 0; activated => { root.history-period = 0; } }
+                            ChoiceChip { label: "7 days"; selected: root.history-period == 1; activated => { root.history-period = 1; } }
+                            ChoiceChip { label: "30 days"; selected: root.history-period == 2; activated => { root.history-period = 2; } }
+                            ChoiceChip { label: "All time"; selected: root.history-period == 3; activated => { root.history-period = 3; } }
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Metric { label: "FILES MOVED"; value: root.history-period == 0 ? "42" : root.history-period == 1 ? "318" : root.history-period == 2 ? "1 206" : "2 846"; detail: "Example data"; }
+                            Metric { label: "DATA MOVED"; value: root.history-period == 0 ? "384 MB" : root.history-period == 1 ? "2.81 GB" : root.history-period == 2 ? "8.32 GB" : "18.74 GB"; detail: "Example data"; }
+                        }
+                        Panel {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                padding: 15px; spacing: 8px;
+                                HorizontalLayout {
+                                    Heading { text: "Operations · sample"; vertical-alignment: center; }
+                                    Action { label: "Undo selected"; width: 144px; activated => { root.unavailable(); } }
+                                }
+                                HistoryLine { name: "12:04 · image.png"; route: "Downloads → Ayo"; size-label: "2.4 MB"; result: "Moved"; }
+                                HistoryLine { name: "11:52 · source.zip"; route: "Downloads → GitHub"; size-label: "34 MB"; result: "Moved"; }
+                                HistoryLine { name: "11:40 · sample.webp"; route: "Example: permission denied"; size-label: "—"; result: "Error"; failed: true; }
+                                Rectangle { vertical-stretch: 1; background: transparent; }
+                            }
+                        }
+                        Panel {
+                            height: 116px;
+                            VerticalLayout {
+                                padding: 14px; spacing: 7px;
+                                Heading { text: "By rule · all-time sample"; }
+                                MutedText { text: "ChatGPT     1 540 files     /     6.42 GB"; }
+                                MutedText { text: "GitHub           126 files     /     9.18 GB"; }
+                                MutedText { text: "Perchance  1 180 files     /     3.14 GB"; }
+                            }
                         }
                     }
 
+                    VerticalLayout {
+                        x: 4 * viewport.width; y: 0px;
+                        width: viewport.width; height: viewport.height;
+                        spacing: 14px;
+                        Panel {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                padding: 19px; spacing: 13px;
+                                Heading { text: "Background service"; }
+                                HorizontalLayout {
+                                    VerticalLayout { spacing: 4px; Text { text: "Start automatically"; color: Palette.ink; font-size: 15px; } Caption { text: "Start after signing in to Linux"; } }
+                                    DemoSwitch { }
+                                }
+                                HorizontalLayout {
+                                    VerticalLayout { spacing: 4px; Text { text: "Keep running when the window closes"; color: Palette.ink; font-size: 15px; } Caption { text: "Independent daemon · planned"; } }
+                                    Caption { text: "ALWAYS"; color: Palette.gold; vertical-alignment: center; }
+                                }
+                                RuleField { label: "SCAN INTERVAL (SECONDS)"; example: "30"; }
+                                Rectangle { height: 1px; background: Palette.line; }
+                                Heading { text: "Language"; }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    ChoiceChip { label: "Polski"; selected: root.demo-language == 0; activated => { root.demo-language = 0; } }
+                                    ChoiceChip { label: "English"; selected: root.demo-language == 1; activated => { root.demo-language = 1; } }
+                                    ChoiceChip { label: "Українська"; selected: root.demo-language == 2; activated => { root.demo-language = 2; } }
+                                }
+                                Caption { text: "Language selection preview · translations not connected."; }
+                                HorizontalLayout {
+                                    VerticalLayout { spacing: 4px; Text { text: "Desktop notifications"; color: Palette.ink; font-size: 15px; } Caption { text: "Optional notification after a move"; } }
+                                    DemoSwitch { }
+                                }
+                                Rectangle { height: 1px; background: Palette.line; }
+                                HorizontalLayout { spacing: 10px; Action { label: "Import"; activated => { root.unavailable(); } } Action { label: "Export"; activated => { root.unavailable(); } } Action { label: "Save settings"; primary: true; activated => { root.unavailable(); } } }
+                                Rectangle { vertical-stretch: 1; background: transparent; }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        x: 5 * viewport.width; y: 0px;
+                        width: viewport.width; height: viewport.height;
+                        spacing: 14px;
+                        Panel {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                padding: 28px; spacing: 14px;
+                                Rectangle {
+                                    width: 84px; height: 84px; border-radius: 18px;
+                                    background: @linear-gradient(135deg, #f8d78a 0%, #d4a84f 50%, #b96c25 100%);
+                                    Image { source: @image-url("../assets/ambo-mark.svg"); width: 58px; height: 58px; }
+                                }
+                                Text { text: "AMBO"; color: Palette.gold; font-size: 38px; font-weight: 700; }
+                                Heading { text: "Ayo Multi-Browser Organizer"; }
+                                Caption { text: "0.1 ALPHA · UI PROTOTYPE"; color: Palette.gold; }
+                                MutedText { text: "Your downloads, your rules."; }
+                                Rectangle { height: 1px; background: Palette.line; }
+                                MutedText { text: "Author: Klucznik26"; }
+                                MutedText { text: "License: not yet selected"; }
+                                MutedText { text: "Technology: Rust + Slint · Linux"; }
+                                Text { text: "github.com/Klucznik26/AyoMultiBrowserOrganizer"; font-size: 14px; color: Palette.gold; wrap: word-wrap; }
+                                Action { label: "Open GitHub"; activated => { root.unavailable(); } }
+                                Rectangle { vertical-stretch: 1; background: transparent; }
+                            }
+                        }
+                    }
                 }
             }
 
             HorizontalLayout {
                 Caption { text: "LOCAL FIRST  /  LINUX  /  RUST + SLINT"; vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; background: transparent; }
-                Caption { text: "No files are moved."; vertical-alignment: center; }
+                Caption { text: root.notice; vertical-alignment: center; }
             }
         }
     }
