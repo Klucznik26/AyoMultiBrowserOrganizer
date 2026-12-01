@@ -83,14 +83,14 @@ export component EdgeOrbit inherits Rectangle {
         track-h: root.track-h;
         distance: root.phase * root.loop-length - (30 - i) * 1.35;
         diameter: (1.5 + i * 0.09) * 1px;
-        strength: (i + 1) / 30 * (i + 1) / 30 * 0.85;
+        strength: (i + 1) / 30 * (0.25 + 0.75 * (i + 1) / 30) * 0.95;
     }
     for i in 30 : EdgeParticle {
         track-w: root.track-w;
         track-h: root.track-h;
         distance: root.phase * root.loop-length + root.loop-length / 2 - (30 - i) * 1.35;
         diameter: (1.5 + i * 0.09) * 1px;
-        strength: (i + 1) / 30 * (i + 1) / 30 * 0.85;
+        strength: (i + 1) / 30 * (0.25 + 0.75 * (i + 1) / 30) * 0.95;
     }
     EdgeParticle {
         track-w: root.track-w;
