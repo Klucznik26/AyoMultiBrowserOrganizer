@@ -1,56 +1,243 @@
-import { Button } from "std-widgets.slint";
+// AMBO visual prototype — no filesystem or service actions.
+global Palette {
+    out property <color> canvas: #100d0b;
+    out property <color> rail: #17120f;
+    out property <color> panel: #211a15;
+    out property <color> line: #493626;
+    out property <color> gold: #e3bc67;
+    out property <color> orange: #f39c34;
+    out property <color> ink: #f2e7d2;
+    out property <color> muted: #c8bdaa;
+}
+
+component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <string> number;
+    in property <bool> selected: false;
+    callback activated();
+    height: 46px;
+    border-radius: 9px;
+    background: root.selected ? #36271a : hit.has-hover ? #2a2018 : #17120f;
+    animate background { duration: 160ms; }
+    Rectangle {
+        width: 3px; height: 24px; x: 0px;
+        border-radius: 1.5px;
+        background: root.selected ? Palette.orange : transparent;
+    }
+    HorizontalLayout {
+        padding-left: 15px; padding-right: 12px; spacing: 12px;
+        Text { text: root.number; color: Palette.gold; font-size: 11px; vertical-alignment: center; }
+        Text {
+            text: root.label;
+            color: root.selected ? Palette.ink : Palette.muted;
+            font-size: 15px; vertical-alignment: center;
+        }
+    }
+    hit := TouchArea { clicked => { root.activated(); } }
+}
+
+component Action inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    callback activated();
+    height: 44px;
+    min-width: 132px;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: root.primary ? #f3ad50 : Palette.line;
+    background: root.primary ? (hit.pressed ? #c77922 : hit.has-hover ? #ffb34e : #e89636) : (hit.has-hover ? #39281b : #261e17);
+    animate background { duration: 150ms; }
+    Text {
+        text: root.label; color: root.primary ? #211409 : Palette.ink;
+        horizontal-alignment: center; vertical-alignment: center;
+        font-size: 14px; font-weight: 600;
+    }
+    hit := TouchArea { clicked => { root.activated(); } }
+}
+
+component Panel inherits Rectangle {
+    background: Palette.panel;
+    border-color: Palette.line;
+    border-width: 1px;
+    border-radius: 15px;
+}
+
+component Caption inherits Text {
+    color: Palette.muted; font-size: 12px;
+}
+
+component RuleRow inherits Rectangle {
+    in property <string> source;
+    in property <string> formats;
+    in property <string> destination;
+    height: 58px;
+    background: #291f17;
+    border-radius: 8px;
+    HorizontalLayout {
+        padding-left: 14px; padding-right: 14px; spacing: 14px;
+        Rectangle {
+            width: 34px; height: 34px;
+            border-radius: 8px; background: #49311d;
+            Text { text: "↘"; font-size: 21px; color: Palette.gold; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        VerticalLayout {
+            spacing: 3px; alignment: center;
+            Text { text: root.source; color: Palette.ink; font-size: 15px; }
+            Caption { text: root.formats; }
+        }
+        Text { text: "→"; color: Palette.gold; font-size: 18px; vertical-alignment: center; }
+        Text { text: root.destination; color: Palette.gold; font-size: 15px; vertical-alignment: center; min-width: 72px; }
+    }
+}
 
 export component AmboWindow inherits Window {
-    title: "AMBO 0.1 Alpha";
-    preferred-width: 760px;
-    preferred-height: 440px;
-    background: #101623;
-    in-out property <bool> verified: false;
+    title: "AMBO 0.1 Alpha — Design preview";
+    preferred-width: 1010px;
+    preferred-height: 660px;
+    min-width: 880px;
+    min-height: 610px;
+    background: Palette.canvas;
+    private property <int> page: 0;
+    private property <bool> demo-result: false;
 
-    VerticalLayout {
-        padding: 32px;
-        spacing: 18px;
-        Text {
-            text: "AMBO";
-            color: #54dfc2;
-            font-size: 44px;
-            font-weight: 700;
-        }
-        Text {
-            text: "Ayo Multi-Browser Organizer";
-            color: #e2e8f0;
-            font-size: 22px;
-        }
+    HorizontalLayout {
+        spacing: 0px;
         Rectangle {
-            border-radius: 12px;
-            background: #1b2535;
-            vertical-stretch: 1;
+            width: 220px;
+            background: Palette.rail;
             VerticalLayout {
-                padding: 24px;
-                spacing: 12px;
-                Text {
-                    text: "Rust + Slint";
-                    font-size: 25px;
-                    color: #e2e8f0;
+                padding: 22px; spacing: 12px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Rectangle {
+                        width: 46px; height: 46px; border-radius: 12px;
+                        background: @linear-gradient(135deg, #f8d78a 0%, #d4a84f 50%, #b96c25 100%);
+                        Image { source: @image-url("../assets/ambo-mark.svg"); width: 32px; height: 32px; }
+                    }
+                    VerticalLayout {
+                        spacing: 2px; alignment: center;
+                        Text { text: "AMBO"; color: Palette.gold; font-size: 25px; font-weight: 700; }
+                        Caption { text: "0.1 ALPHA"; }
+                    }
                 }
-                Text {
-                    text: root.verified ? "UI interaction OK" : "Graphics smoke test";
-                    color: root.verified ? #54dfc2 : #a9b8cb;
-                    font-size: 18px;
-                }
-                Text {
-                    text: "Prototype only — no files are moved.";
-                    color: #a9b8cb;
-                }
-                Button {
-                    text: "Test UI";
-                    clicked => { root.verified = !root.verified; }
-                }
+                Rectangle { height: 1px; background: Palette.line; }
+                Caption { text: "WORKSPACE"; height: 25px; vertical-alignment: center; }
+                NavItem { label: "Overview"; number: "01"; selected: root.page == 0; activated => { root.page = 0; } }
+                NavItem { label: "Rules"; number: "02"; selected: root.page == 1; activated => { root.page = 1; } }
+                NavItem { label: "Activity"; number: "03"; selected: root.page == 2; activated => { root.page = 2; } }
+                NavItem { label: "Settings"; number: "04"; selected: root.page == 3; activated => { root.page = 3; } }
+                Rectangle { vertical-stretch: 1; background: transparent; }
+                Rectangle { height: 1px; background: Palette.line; }
+                Text { text: "Your downloads,"; color: Palette.gold; font-size: 15px; }
+                Text { text: "your rules."; color: Palette.ink; font-size: 15px; }
+                Caption { text: "DESIGN PROTOTYPE"; }
             }
         }
-        Text {
-            text: "Your downloads, your rules.";
-            color: #a9b8cb;
+
+        VerticalLayout {
+            padding: 28px; spacing: 16px;
+            HorizontalLayout {
+                VerticalLayout {
+                    spacing: 5px;
+                    Caption { text: "AYO MULTI-BROWSER ORGANIZER"; }
+                    Text {
+                        text: root.page == 0 ? "A place for everything." : root.page == 1 ? "Sorting rules" : root.page == 2 ? "Recent activity" : "Preferences";
+                        color: Palette.ink; font-size: 29px; font-weight: 700;
+                    }
+                }
+                Rectangle {
+                    width: 112px; height: 28px; border-radius: 14px;
+                    background: #322418; border-width: 1px; border-color: #785127;
+                    Text { text: "UI PREVIEW"; font-size: 11px; color: Palette.gold; horizontal-alignment: center; vertical-alignment: center; }
+                }
+            }
+
+            if root.page == 0 : VerticalLayout {
+                spacing: 16px;
+                Rectangle {
+                    height: 152px; border-radius: 16px; border-width: 1px; border-color: #76512c;
+                    background: @linear-gradient(115deg, #37251a 0%, #251b15 68%, #201813 100%);
+                    VerticalLayout {
+                        padding: 20px; spacing: 8px;
+                        Caption { text: "01 / ORGANIZER"; color: Palette.gold; }
+                        Text { text: "Less clutter. More control."; color: Palette.ink; font-size: 23px; font-weight: 600; }
+                        Text { text: "Sort downloads by origin and file type."; color: Palette.muted; font-size: 14px; }
+                        Text { text: "Engine not connected in this preview."; color: Palette.gold; font-size: 12px; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Panel {
+                        height: 94px;
+                        VerticalLayout {
+                            padding: 15px; spacing: 4px;
+                            Caption { text: "SCAN INTERVAL / DEFAULT"; }
+                            Text { text: "30 s"; color: Palette.gold; font-size: 30px; font-weight: 600; }
+                        }
+                    }
+                    Panel {
+                        height: 94px;
+                        VerticalLayout {
+                            padding: 15px; spacing: 4px;
+                            Caption { text: "MONITOR / PREVIEW"; }
+                            Text { text: "Not connected"; color: Palette.ink; font-size: 22px; font-weight: 600; }
+                        }
+                    }
+                }
+                Panel {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 16px; spacing: 10px;
+                        HorizontalLayout {
+                            Text { text: "Sorting preview"; color: Palette.ink; font-size: 17px; font-weight: 600; vertical-alignment: center; }
+                            Action { label: "View rules"; width: 132px; activated => { root.page = 1; } }
+                        }
+                        RuleRow { source: "chatgpt.com"; formats: "Images only · example"; destination: "Ayo"; }
+                        Rectangle { vertical-stretch: 1; background: transparent; }
+                    }
+                }
+            }
+
+            if root.page == 1 : Panel {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    padding: 20px; spacing: 14px;
+                    Caption { text: "EXAMPLE RULE / NOT SAVED"; }
+                    RuleRow { source: "chatgpt.com"; formats: "PNG · JPG · WEBP · other images"; destination: "Ayo"; }
+                    Text { text: "Unmatched downloads remain in their original folder."; color: Palette.muted; font-size: 14px; wrap: word-wrap; }
+                    Action { label: "Preview match"; primary: true; activated => { root.demo-result = !root.demo-result; } }
+                    Text { text: root.demo-result ? "Example: image.png → Ayo/image.png (no files moved)" : "Click to preview an example match."; color: Palette.gold; font-size: 14px; wrap: word-wrap; }
+                    Rectangle { vertical-stretch: 1; background: transparent; }
+                }
+            }
+
+            if root.page == 2 : Panel {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    padding: 24px; spacing: 10px;
+                    Text { text: "No activity yet"; color: Palette.gold; font-size: 24px; }
+                    Text { text: "Download history will appear when the engine is connected."; color: Palette.muted; font-size: 14px; wrap: word-wrap; }
+                    Rectangle { vertical-stretch: 1; background: transparent; }
+                }
+            }
+
+            if root.page == 3 : Panel {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    padding: 24px; spacing: 12px;
+                    Caption { text: "DESIGN DEFAULTS / READ ONLY"; }
+                    Text { text: "Scan interval: 30 seconds"; color: Palette.ink; font-size: 18px; }
+                    Text { text: "Theme: Amber & Gold"; color: Palette.ink; font-size: 18px; }
+                    Text { text: "Configuration and service controls are not connected yet."; color: Palette.muted; font-size: 14px; wrap: word-wrap; }
+                    Rectangle { vertical-stretch: 1; background: transparent; }
+                }
+            }
+
+            HorizontalLayout {
+                Caption { text: "LOCAL FIRST  /  LINUX  /  RUST + SLINT"; vertical-alignment: center; }
+                Rectangle { horizontal-stretch: 1; background: transparent; }
+                Caption { text: "No files are moved."; vertical-alignment: center; }
+            }
         }
     }
 }
