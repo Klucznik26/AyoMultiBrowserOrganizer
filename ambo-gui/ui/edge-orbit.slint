@@ -1,0 +1,109 @@
+// Amber Orbit — two clockwise light pulses on a rounded rectangle.
+// Coordinates are calculated in logical pixels; no raster assets or shaders.
+component EdgeParticle inherits Rectangle {
+    in property <float> track-w;
+    in property <float> track-h;
+    in property <float> distance;
+    in property <float> strength: 1;
+    in property <length> diameter: 4px;
+    in property <bool> is-head: false;
+
+    private property <float> inset: 1.5;
+    private property <float> radius: 7.5;
+    private property <float> straight-x: track-w / 2 - inset - radius;
+    private property <float> straight-y: track-h - 2 * (inset + radius);
+    private property <float> arc: 1.57079632679 * radius;
+    private property <float> half-loop: 2 * straight-x + straight-y + 2 * arc;
+    private property <float> loop-length: 2 * half-loop;
+    private property <float> wrapped: distance - floor(distance / loop-length) * loop-length;
+    private property <bool> mirrored: wrapped >= half-loop;
+    private property <float> s: mirrored ? wrapped - half-loop : wrapped;
+    private property <angle> corner-one: (s - straight-x) / arc * 90deg;
+    private property <angle> corner-two: (s - straight-x - arc - straight-y) / arc * 90deg;
+
+    // First half: top centre -> top right -> bottom right -> bottom centre.
+    // The opposite half is its point reflection, so both lights go clockwise.
+    private property <float> cx: s <= straight-x ? track-w / 2 + s
+        : s <= straight-x + arc ? track-w - inset - radius + radius * sin(corner-one)
+        : s <= straight-x + arc + straight-y ? track-w - inset
+        : s <= straight-x + 2 * arc + straight-y ? track-w - inset - radius + radius * cos(corner-two)
+        : track-w - inset - radius - (s - straight-x - 2 * arc - straight-y);
+    private property <float> cy: s <= straight-x ? inset
+        : s <= straight-x + arc ? inset + radius - radius * cos(corner-one)
+        : s <= straight-x + arc + straight-y ? inset + radius + s - straight-x - arc
+        : s <= straight-x + 2 * arc + straight-y ? track-h - inset - radius + radius * sin(corner-two)
+        : track-h - inset;
+
+    width: diameter;
+    height: diameter;
+    x: (mirrored ? track-w - cx : cx) * 1px - self.width / 2;
+    y: (mirrored ? track-h - cy : cy) * 1px - self.height / 2;
+    border-radius: diameter / 2;
+    background: is-head ? #fff3c9 : #f6a437;
+    opacity: strength;
+
+    if root.is-head : Rectangle {
+        width: 12px; height: 12px;
+        border-radius: 6px;
+        background: #f9b84a28;
+        Rectangle {
+            width: 8px; height: 8px;
+            border-radius: 4px;
+            background: #ffe3a34d;
+        }
+    }
+}
+
+export component EdgeOrbit inherits Rectangle {
+    in property <bool> active: false;
+    private property <float> phase: 0;
+    private property <float> track-w: self.width / 1px;
+    private property <float> track-h: self.height / 1px;
+    private property <float> loop-length: 2 * (track-w + track-h - 36 + 2 * 1.57079632679 * 7.5);
+    background: transparent;
+    visible: root.active;
+
+    // Only the hovered control animates. Leaving resets phase to zero.
+    states [
+        orbiting when root.active: {
+            phase: 1;
+            in {
+                animate phase {
+                    duration: 1800ms;
+                    easing: linear;
+                    iteration-count: -1;
+                }
+            }
+        }
+    ]
+
+    // Overlapping particles provide a tapering trail behind each bright head.
+    for i in 18 : EdgeParticle {
+        track-w: root.track-w;
+        track-h: root.track-h;
+        distance: root.phase * root.loop-length - (18 - i) * 2.2;
+        diameter: (1.7 + i * 0.18) * 1px;
+        strength: (i + 1) / 18 * 0.72;
+    }
+    for i in 18 : EdgeParticle {
+        track-w: root.track-w;
+        track-h: root.track-h;
+        distance: root.phase * root.loop-length + root.loop-length / 2 - (18 - i) * 2.2;
+        diameter: (1.7 + i * 0.18) * 1px;
+        strength: (i + 1) / 18 * 0.72;
+    }
+    EdgeParticle {
+        track-w: root.track-w;
+        track-h: root.track-h;
+        distance: root.phase * root.loop-length;
+        diameter: 5px;
+        is-head: true;
+    }
+    EdgeParticle {
+        track-w: root.track-w;
+        track-h: root.track-h;
+        distance: root.phase * root.loop-length + root.loop-length / 2;
+        diameter: 5px;
+        is-head: true;
+    }
+}

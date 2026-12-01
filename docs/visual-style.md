@@ -43,6 +43,16 @@ The palette, proportions and typography can be revised after visual review.
 - 360 ms sliding orange navigation marker.
 - 420 ms horizontal transition between persistent pages in a clipped viewport.
 - 650 ms animated sample rule bar, only when requested by the user.
-- No continuous animations or periodic timers. The sample bar is not a real
+- No animations or periodic timers while idle. The sample bar is not a real
   progress indicator and does not run the sorting engine.
 - Fedora visual testing and reduced-motion / keyboard support remain open.
+
+## Amber Orbit hover effect
+
+Prototype for action buttons: two luminous heads start at top and bottom
+centres, moving clockwise along the rounded border with tapered gold-orange
+trails. One full revolution takes 1800 ms; it repeats only while hovered.
+Leaving the control hides the effect and resets its position. The reusable
+Slint component uses 36 trail particles and two heads, with no external assets.
+Initial rollout is limited to View rules and Preview match / Reset preview.
+Visual tuning, compilation on Fedora and idle/hover GPU measurements remain open.

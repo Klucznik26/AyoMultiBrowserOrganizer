@@ -1,3 +1,5 @@
+import { EdgeOrbit } from "edge-orbit.slint";
+
 // AMBO visual prototype — no filesystem or service actions.
 global Palette {
     out property <color> canvas: #100d0b;
@@ -50,6 +52,11 @@ component Action inherits Rectangle {
         text: root.label; color: root.primary ? #211409 : Palette.ink;
         horizontal-alignment: center; vertical-alignment: center;
         font-size: 14px; font-weight: 600;
+    }
+    EdgeOrbit {
+        x: 0px; y: 0px;
+        width: root.width; height: root.height;
+        active: hit.has-hover;
     }
     hit := TouchArea { clicked => { root.activated(); } }
 }
