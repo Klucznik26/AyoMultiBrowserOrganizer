@@ -201,7 +201,7 @@ export component AmboWindow inherits Window {
     private property <int> demo-collision: 0;
     private property <int> history-period: 3;
     private property <string> notice: "Preview only — no files or settings are changed.";
-    private function unavailable() {
+    function unavailable() {
         root.notice = "Design preview: this action is not connected yet.";
     }
 
