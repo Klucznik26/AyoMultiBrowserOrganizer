@@ -190,12 +190,34 @@ component HistoryLine inherits Rectangle {
     }
 }
 
+// Native Slint window decoration; the application icon is unchanged.
+component ChromeButton inherits Rectangle {
+    in property <string> glyph;
+    in property <bool> close-button: false;
+    callback activated();
+    width: 40px;
+    height: 28px;
+    border-radius: 6px;
+    background: chrome-hit.pressed ? #49301e : chrome-hit.has-hover ? (root.close-button ? #65352a : #36271a) : #1b1511;
+    animate background { duration: 150ms; easing: ease-out; }
+    Text {
+        text: root.glyph;
+        color: chrome-hit.has-hover ? #ffe1a0 : Palette.gold;
+        font-size: 19px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    chrome-hit := TouchArea { clicked => { root.activated(); } }
+}
+
 export component AmboWindow inherits Window {
     title: I18n.tr-window-title;
+    no-frame: true;
+    resize-border-width: 5px;
     preferred-width: 1120px;
-    preferred-height: 780px;
+    preferred-height: 818px;
     min-width: 1000px;
-    min-height: 740px;
+    min-height: 778px;
     background: Palette.canvas;
     in property <bool> signature-pulse: false;
     in property <float> signature-phase: 0;
@@ -209,346 +231,399 @@ export component AmboWindow inherits Window {
         root.unavailable-notice = true;
     }
 
-    HorizontalLayout {
+    VerticalLayout {
         spacing: 0px;
         Rectangle {
-            width: 220px;
-            background: Palette.rail;
-            VerticalLayout {
-                padding: 22px; spacing: 12px;
-                HorizontalLayout {
-                    spacing: 12px;
+            height: 38px;
+            background: @linear-gradient(90deg, #251b13 0%, #17120f 60%, #1b1511 100%);
+            Rectangle {
+                x: 0px;
+                y: parent.height - 1px;
+                width: parent.width;
+                height: 1px;
+                background: @linear-gradient(90deg, #493626 0%, #ac7535 50%, #493626 100%);
+            }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 6px;
+                WindowMoveArea {
+                    horizontal-stretch: 1;
                     Rectangle {
-                        width: 46px; height: 46px; border-radius: 12px;
-                        background: @linear-gradient(135deg, #f8d78a 0%, #d4a84f 50%, #b96c25 100%);
-                        Image { source: @image-url("../assets/ambo-mark.svg"); width: 32px; height: 32px; }
+                        x: 6px;
+                        width: 3px; height: 15px;
+                        border-radius: 1.5px;
+                        background: @linear-gradient(180deg, #ffe2a1 0%, #d87b28 100%);
                     }
-                    VerticalLayout {
-                        spacing: 2px; alignment: center;
-                        Text { text: "AMBO"; color: Palette.gold; font-size: 25px; font-weight: 700; }
-                        Caption { text: "0.1 ALPHA"; }
+                    Text {
+                        x: 18px;
+                        width: parent.width - 36px;
+                        text: I18n.tr-window-title;
+                        color: Palette.gold;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
                     }
-                }
-                Rectangle { height: 1px; background: Palette.line; }
-                Caption { text: I18n.tr-workspace; height: 25px; vertical-alignment: center; }
-                Rectangle {
-                    height: 336px;
-                    VerticalLayout {
-                        spacing: 12px;
-                        NavItem { label: I18n.tr-overview; number: "01"; selected: root.page == 0; activated => { root.page = 0; } }
-                        NavItem { label: I18n.tr-rules; number: "02"; selected: root.page == 1; activated => { root.page = 1; } }
-                        NavItem { label: I18n.tr-paths; number: "03"; selected: root.page == 2; activated => { root.page = 2; } }
-                        NavItem { label: I18n.tr-history; number: "04"; selected: root.page == 3; activated => { root.page = 3; } }
-                        NavItem { label: I18n.tr-settings; number: "05"; selected: root.page == 4; activated => { root.page = 4; } }
-                        NavItem { label: I18n.tr-about; number: "06"; selected: root.page == 5; activated => { root.page = 5; } }
-                    }
-                    Rectangle {
-                        x: 0px;
-                        y: root.page * 58px + 9px;
-                        width: 4px; height: 28px;
-                        border-radius: 2px;
-                        background: @linear-gradient(180deg, #ffe2a1 0%, #f39c34 100%);
-                        animate y { duration: 360ms; easing: ease-in-out; }
+                    TouchArea {
+                        double-clicked => { root.maximized = !root.maximized; }
                     }
                 }
-                AmberSignature {
-                    vertical-stretch: 1;
-                    min-height: 96px;
-                    pulse: root.signature-pulse;
-                    phase: root.signature-phase;
+                ChromeButton {
+                    glyph: "−";
+                    activated => { root.minimized = true; }
                 }
-                Rectangle { height: 1px; background: Palette.line; }
-                Text { text: I18n.tr-slogan-first; color: Palette.gold; font-size: 15px; }
-                Text { text: I18n.tr-slogan-second; color: Palette.ink; font-size: 15px; }
-                Caption { text: I18n.tr-design-prototype; }
+                ChromeButton {
+                    glyph: root.maximized ? "❐" : "□";
+                    activated => { root.maximized = !root.maximized; }
+                }
+                ChromeButton {
+                    glyph: "×";
+                    close-button: true;
+                    activated => { root.close(); }
+                }
             }
         }
-
-        VerticalLayout {
-            padding: 28px; spacing: 16px;
-            HorizontalLayout {
+        HorizontalLayout {
+            spacing: 0px;
+            Rectangle {
+                width: 220px;
+                background: Palette.rail;
                 VerticalLayout {
-                    spacing: 5px;
-                    Caption { text: "AYO MULTI-BROWSER ORGANIZER"; }
-                    Text {
-                        text: root.page == 0 ? I18n.tr-overview-title : root.page == 1 ? I18n.tr-rules-title : root.page == 2 ? I18n.tr-paths-title : root.page == 3 ? I18n.tr-history-title : root.page == 4 ? I18n.tr-settings-title : I18n.tr-about-title;
-                        color: Palette.ink; font-size: 29px; font-weight: 700;
-                    }
-                }
-                Rectangle {
-                    width: 112px; height: 28px; border-radius: 14px;
-                    background: #322418; border-width: 1px; border-color: #785127;
-                    Text { text: I18n.tr-ui-preview; font-size: 11px; color: Palette.gold; horizontal-alignment: center; vertical-alignment: center; }
-                }
-            }
-
-            viewport := Rectangle {
-                vertical-stretch: 1;
-                min-height: 540px;
-                clip: true;
-                Rectangle {
-                    x: -root.page * viewport.width;
-                    y: 0px;
-                    width: 6 * viewport.width;
-                    height: viewport.height;
-                    animate x { duration: 420ms; easing: ease-in-out; }
-                    VerticalLayout {
-                        x: 0 * viewport.width; y: 0px;
-                        width: viewport.width; height: viewport.height;
-                        spacing: 14px;
+                    padding: 22px; spacing: 12px;
+                    HorizontalLayout {
+                        spacing: 12px;
                         Rectangle {
-                            height: 132px; border-radius: 16px; border-width: 1px; border-color: #76512c;
-                            background: @linear-gradient(115deg, #37251a 0%, #251b15 68%, #201813 100%);
-                            VerticalLayout {
-                                padding: 19px; spacing: 6px;
-                                Caption { text: I18n.tr-organizer; color: Palette.gold; }
-                                Text { text: I18n.tr-hero-title; color: Palette.ink; font-size: 24px; font-weight: 600; }
-                                MutedText { text: I18n.tr-hero-description; }
-                                Caption { text: I18n.tr-service-preview; color: Palette.gold; }
-                            }
+                            width: 46px; height: 46px; border-radius: 12px;
+                            background: @linear-gradient(135deg, #f8d78a 0%, #d4a84f 50%, #b96c25 100%);
+                            Image { source: @image-url("../assets/ambo-mark.svg"); width: 32px; height: 32px; }
                         }
-                        HorizontalLayout {
+                        VerticalLayout {
+                            spacing: 2px; alignment: center;
+                            Text { text: "AMBO"; color: Palette.gold; font-size: 25px; font-weight: 700; }
+                            Caption { text: "0.1 ALPHA"; }
+                        }
+                    }
+                    Rectangle { height: 1px; background: Palette.line; }
+                    Caption { text: I18n.tr-workspace; height: 25px; vertical-alignment: center; }
+                    Rectangle {
+                        height: 336px;
+                        VerticalLayout {
                             spacing: 12px;
-                            Metric { label: I18n.tr-files-moved; value: "2 846"; detail: I18n.tr-all-time-example; }
-                            Metric { label: I18n.tr-data-moved; value: I18n.tr-total-gb; detail: I18n.tr-all-time-example; }
-                            Metric { label: I18n.tr-scan-interval; value: "30 s"; detail: I18n.tr-design-default; }
+                            NavItem { label: I18n.tr-overview; number: "01"; selected: root.page == 0; activated => { root.page = 0; } }
+                            NavItem { label: I18n.tr-rules; number: "02"; selected: root.page == 1; activated => { root.page = 1; } }
+                            NavItem { label: I18n.tr-paths; number: "03"; selected: root.page == 2; activated => { root.page = 2; } }
+                            NavItem { label: I18n.tr-history; number: "04"; selected: root.page == 3; activated => { root.page = 3; } }
+                            NavItem { label: I18n.tr-settings; number: "05"; selected: root.page == 4; activated => { root.page = 4; } }
+                            NavItem { label: I18n.tr-about; number: "06"; selected: root.page == 5; activated => { root.page = 5; } }
                         }
-                        Panel {
-                            height: 90px;
-                            HorizontalLayout {
-                                padding: 15px; spacing: 12px;
+                        Rectangle {
+                            x: 0px;
+                            y: root.page * 58px + 9px;
+                            width: 4px; height: 28px;
+                            border-radius: 2px;
+                            background: @linear-gradient(180deg, #ffe2a1 0%, #f39c34 100%);
+                            animate y { duration: 360ms; easing: ease-in-out; }
+                        }
+                    }
+                    AmberSignature {
+                        vertical-stretch: 1;
+                        min-height: 100px;
+                        pulse: root.signature-pulse;
+                        phase: root.signature-phase;
+                    }
+                    Rectangle { height: 1px; background: Palette.line; }
+                    Text { text: I18n.tr-slogan-first; color: Palette.gold; font-size: 15px; }
+                    Text { text: I18n.tr-slogan-second; color: Palette.ink; font-size: 15px; }
+                    Caption { text: I18n.tr-design-prototype; }
+                }
+            }
+
+            VerticalLayout {
+                padding: 28px; spacing: 16px;
+                HorizontalLayout {
+                    VerticalLayout {
+                        spacing: 5px;
+                        Caption { text: "AYO MULTI-BROWSER ORGANIZER"; }
+                        Text {
+                            text: root.page == 0 ? I18n.tr-overview-title : root.page == 1 ? I18n.tr-rules-title : root.page == 2 ? I18n.tr-paths-title : root.page == 3 ? I18n.tr-history-title : root.page == 4 ? I18n.tr-settings-title : I18n.tr-about-title;
+                            color: Palette.ink; font-size: 29px; font-weight: 700;
+                        }
+                    }
+                    Rectangle {
+                        width: 112px; height: 28px; border-radius: 14px;
+                        background: #322418; border-width: 1px; border-color: #785127;
+                        Text { text: I18n.tr-ui-preview; font-size: 11px; color: Palette.gold; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+
+                viewport := Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 540px;
+                    clip: true;
+                    Rectangle {
+                        x: -root.page * viewport.width;
+                        y: 0px;
+                        width: 6 * viewport.width;
+                        height: viewport.height;
+                        animate x { duration: 420ms; easing: ease-in-out; }
+                        VerticalLayout {
+                            x: 0 * viewport.width; y: 0px;
+                            width: viewport.width; height: viewport.height;
+                            spacing: 14px;
+                            Rectangle {
+                                height: 132px; border-radius: 16px; border-width: 1px; border-color: #76512c;
+                                background: @linear-gradient(115deg, #37251a 0%, #251b15 68%, #201813 100%);
                                 VerticalLayout {
-                                    spacing: 5px; alignment: center;
+                                    padding: 19px; spacing: 6px;
+                                    Caption { text: I18n.tr-organizer; color: Palette.gold; }
+                                    Text { text: I18n.tr-hero-title; color: Palette.ink; font-size: 24px; font-weight: 600; }
+                                    MutedText { text: I18n.tr-hero-description; }
+                                    Caption { text: I18n.tr-service-preview; color: Palette.gold; }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Metric { label: I18n.tr-files-moved; value: "2 846"; detail: I18n.tr-all-time-example; }
+                                Metric { label: I18n.tr-data-moved; value: I18n.tr-total-gb; detail: I18n.tr-all-time-example; }
+                                Metric { label: I18n.tr-scan-interval; value: "30 s"; detail: I18n.tr-design-default; }
+                            }
+                            Panel {
+                                height: 90px;
+                                HorizontalLayout {
+                                    padding: 15px; spacing: 12px;
+                                    VerticalLayout {
+                                        spacing: 5px; alignment: center;
+                                        Heading { text: I18n.tr-background-service; }
+                                        Caption { text: root.demo-running ? I18n.tr-running-demo : I18n.tr-stopped-demo; }
+                                    }
+                                    Action { label: root.demo-running ? I18n.tr-stop : I18n.tr-start; width: 138px; primary: true; activated => { root.demo-running = !root.demo-running; } }
+                                }
+                            }
+                            Panel {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    padding: 15px; spacing: 10px;
+                                    HorizontalLayout {
+                                        Heading { text: I18n.tr-recent-activity; vertical-alignment: center; }
+                                        Action { label: I18n.tr-view-history; width: 132px; activated => { root.page = 3; } }
+                                    }
+                                    HistoryLine { name: "image.png"; route: I18n.tr-route-ayo; size-label: I18n.tr-small-mb; result: I18n.tr-moved; }
+                                    HistoryLine { name: "source.zip"; route: I18n.tr-route-github; size-label: I18n.tr-archive-mb; result: I18n.tr-moved; }
+                                    Rectangle { vertical-stretch: 1; background: transparent; }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            x: 1 * viewport.width; y: 0px;
+                            width: viewport.width; height: viewport.height;
+                            spacing: 14px;
+                            Panel {
+                                height: 142px;
+                                VerticalLayout {
+                                    padding: 13px; spacing: 9px;
+                                    HorizontalLayout {
+                                        Heading { text: I18n.tr-rules-example; vertical-alignment: center; }
+                                        Action { label: I18n.tr-add-rule; width: 132px; primary: true; activated => { root.unavailable(); } }
+                                        Action { label: I18n.tr-edit; width: 132px; activated => { root.unavailable(); } }
+                                        Action { label: I18n.tr-delete; width: 132px; activated => { root.unavailable(); } }
+                                    }
+                                    RuleRow { source: "01 · chatgpt.com"; formats: I18n.tr-images-only; destination: "Ayo"; }
+                                }
+                            }
+                            Panel {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    padding: 15px; spacing: 10px;
+                                    HorizontalLayout {
+                                        Heading { text: I18n.tr-rule-editor; vertical-alignment: center; }
+                                        Caption { text: I18n.tr-active; vertical-alignment: center; }
+                                        DemoSwitch { checked: true; }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 12px;
+                                        RuleField { label: I18n.tr-name; example: I18n.tr-rule-name; }
+                                        RuleField { label: I18n.tr-domain; example: "chatgpt.com"; }
+                                    }
+                                    RuleField { label: I18n.tr-extensions; example: "png, jpg, jpeg, webp, gif"; }
+                                    HorizontalLayout {
+                                        spacing: 12px;
+                                        RuleField { label: I18n.tr-watched-folder; example: "~/Downloads"; }
+                                        RuleField { label: I18n.tr-destination; example: "~/Downloads/Ayo"; }
+                                    }
+                                    Caption { text: I18n.tr-collision; }
+                                    HorizontalLayout {
+                                        spacing: 10px;
+                                        ChoiceChip { label: I18n.tr-rename; selected: root.demo-collision == 0; activated => { root.demo-collision = 0; } }
+                                        ChoiceChip { label: I18n.tr-skip; selected: root.demo-collision == 1; activated => { root.demo-collision = 1; } }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        Action { label: I18n.tr-move-up; activated => { root.unavailable(); } }
+                                        Action { label: I18n.tr-move-down; activated => { root.unavailable(); } }
+                                        Action { label: root.demo-result ? I18n.tr-reset-preview : I18n.tr-test-rule; activated => { root.demo-result = !root.demo-result; } }
+                                        Action { label: I18n.tr-save-rule; primary: true; activated => { root.unavailable(); } }
+                                    }
+                                    rule-trail := AmberTrail { active: root.demo-result; }
+                                    Caption {
+                                        text: !root.demo-result ? I18n.tr-test-empty : rule-trail.complete ? I18n.tr-test-result : I18n.tr-test-running;
+                                    }
+                                    Rectangle { vertical-stretch: 1; background: transparent; }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            x: 2 * viewport.width; y: 0px;
+                            width: viewport.width; height: viewport.height;
+                            spacing: 14px;
+                            Panel {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    padding: 20px; spacing: 15px;
+                                    Heading { text: I18n.tr-watched-folders; }
+                                    MutedText { text: I18n.tr-watched-description; }
+                                    HorizontalLayout {
+                                        spacing: 12px;
+                                        RuleField { label: I18n.tr-watched-directory; example: "~/Downloads"; }
+                                        Action { label: I18n.tr-browse; width: 132px; activated => { root.unavailable(); } }
+                                    }
+                                    HorizontalLayout { spacing: 10px; Action { label: I18n.tr-add-folder; primary: true; activated => { root.unavailable(); } } Action { label: I18n.tr-remove; activated => { root.unavailable(); } } Rectangle { horizontal-stretch: 1; background: transparent; } }
+                                    Rectangle { height: 1px; background: Palette.line; }
+                                    Heading { text: I18n.tr-destination-folders; }
+                                    MutedText { text: I18n.tr-destination-description; }
+                                    HorizontalLayout {
+                                        spacing: 12px;
+                                        RuleField { label: "AYO"; example: "~/Downloads/Ayo"; }
+                                        Action { label: I18n.tr-browse; width: 132px; activated => { root.unavailable(); } }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 12px;
+                                        RuleField { label: "GITHUB"; example: "~/Downloads/GitHub"; }
+                                        Action { label: I18n.tr-browse; width: 132px; activated => { root.unavailable(); } }
+                                    }
+                                    HorizontalLayout { spacing: 10px; Action { label: I18n.tr-add-folder; primary: true; activated => { root.unavailable(); } } Action { label: I18n.tr-remove; activated => { root.unavailable(); } } Rectangle { horizontal-stretch: 1; background: transparent; } }
+                                    Rectangle { vertical-stretch: 1; background: transparent; }
+                                    Caption { text: I18n.tr-paths-preview; }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            x: 3 * viewport.width; y: 0px;
+                            width: viewport.width; height: viewport.height;
+                            spacing: 14px;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                ChoiceChip { label: I18n.tr-today; selected: root.history-period == 0; activated => { root.history-period = 0; } }
+                                ChoiceChip { label: I18n.tr-seven-days; selected: root.history-period == 1; activated => { root.history-period = 1; } }
+                                ChoiceChip { label: I18n.tr-thirty-days; selected: root.history-period == 2; activated => { root.history-period = 2; } }
+                                ChoiceChip { label: I18n.tr-all-time; selected: root.history-period == 3; activated => { root.history-period = 3; } }
+                            }
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Metric { label: I18n.tr-files-moved; value: root.history-period == 0 ? "42" : root.history-period == 1 ? "318" : root.history-period == 2 ? "1 206" : "2 846"; detail: I18n.tr-example-data; }
+                                Metric { label: I18n.tr-data-moved; value: root.history-period == 0 ? I18n.tr-today-mb : root.history-period == 1 ? I18n.tr-week-gb : root.history-period == 2 ? I18n.tr-month-gb : I18n.tr-total-gb; detail: I18n.tr-example-data; }
+                            }
+                            Panel {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    padding: 15px; spacing: 8px;
+                                    HorizontalLayout {
+                                        Heading { text: I18n.tr-operations; vertical-alignment: center; }
+                                        Action { label: I18n.tr-undo; width: 144px; activated => { root.unavailable(); } }
+                                    }
+                                    HistoryLine { name: "12:04 · image.png"; route: I18n.tr-route-ayo; size-label: I18n.tr-small-mb; result: I18n.tr-moved; }
+                                    HistoryLine { name: "11:52 · source.zip"; route: I18n.tr-route-github; size-label: I18n.tr-archive-mb; result: I18n.tr-moved; }
+                                    HistoryLine { name: "11:40 · sample.webp"; route: I18n.tr-permission-denied; size-label: "—"; result: I18n.tr-error; failed: true; }
+                                    Rectangle { vertical-stretch: 1; background: transparent; }
+                                }
+                            }
+                            Panel {
+                                height: 116px;
+                                VerticalLayout {
+                                    padding: 14px; spacing: 7px;
+                                    Heading { text: I18n.tr-by-rule; }
+                                    MutedText { text: I18n.tr-chatgpt-stats; }
+                                    MutedText { text: I18n.tr-github-stats; }
+                                    MutedText { text: I18n.tr-perchance-stats; }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            x: 4 * viewport.width; y: 0px;
+                            width: viewport.width; height: viewport.height;
+                            spacing: 14px;
+                            Panel {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    padding: 19px; spacing: 13px;
                                     Heading { text: I18n.tr-background-service; }
-                                    Caption { text: root.demo-running ? I18n.tr-running-demo : I18n.tr-stopped-demo; }
+                                    HorizontalLayout {
+                                        VerticalLayout { spacing: 4px; Text { text: I18n.tr-autostart; color: Palette.ink; font-size: 15px; } Caption { text: I18n.tr-autostart-description; } }
+                                        DemoSwitch { }
+                                    }
+                                    HorizontalLayout {
+                                        VerticalLayout { spacing: 4px; Text { text: I18n.tr-keep-running; color: Palette.ink; font-size: 15px; } Caption { text: I18n.tr-daemon-planned; } }
+                                        Caption { text: I18n.tr-always; color: Palette.gold; vertical-alignment: center; }
+                                    }
+                                    RuleField { label: I18n.tr-interval-seconds; example: "30"; }
+                                    Rectangle { height: 1px; background: Palette.line; }
+                                    Heading { text: I18n.tr-language; }
+                                    HorizontalLayout {
+                                        spacing: 10px;
+                                        ChoiceChip { label: "Polski"; selected: I18n.language == 0; activated => { I18n.language = 0; } }
+                                        ChoiceChip { label: "English"; selected: I18n.language == 1; activated => { I18n.language = 1; } }
+                                        ChoiceChip { label: "Українська"; selected: I18n.language == 2; activated => { I18n.language = 2; } }
+                                    }
+                                    Caption { text: I18n.tr-language-description; }
+                                    HorizontalLayout {
+                                        VerticalLayout { spacing: 4px; Text { text: I18n.tr-notifications; color: Palette.ink; font-size: 15px; } Caption { text: I18n.tr-notifications-description; } }
+                                        DemoSwitch { }
+                                    }
+                                    Rectangle { height: 1px; background: Palette.line; }
+                                    HorizontalLayout { spacing: 10px; Action { label: I18n.tr-import; activated => { root.unavailable(); } } Action { label: I18n.tr-export; activated => { root.unavailable(); } } Action { label: I18n.tr-save-settings; primary: true; activated => { root.unavailable(); } } }
+                                    Rectangle { vertical-stretch: 1; background: transparent; }
                                 }
-                                Action { label: root.demo-running ? I18n.tr-stop : I18n.tr-start; width: 138px; primary: true; activated => { root.demo-running = !root.demo-running; } }
                             }
                         }
-                        Panel {
-                            vertical-stretch: 1;
-                            VerticalLayout {
-                                padding: 15px; spacing: 10px;
-                                HorizontalLayout {
-                                    Heading { text: I18n.tr-recent-activity; vertical-alignment: center; }
-                                    Action { label: I18n.tr-view-history; width: 132px; activated => { root.page = 3; } }
-                                }
-                                HistoryLine { name: "image.png"; route: I18n.tr-route-ayo; size-label: I18n.tr-small-mb; result: I18n.tr-moved; }
-                                HistoryLine { name: "source.zip"; route: I18n.tr-route-github; size-label: I18n.tr-archive-mb; result: I18n.tr-moved; }
-                                Rectangle { vertical-stretch: 1; background: transparent; }
-                            }
-                        }
-                    }
 
-                    VerticalLayout {
-                        x: 1 * viewport.width; y: 0px;
-                        width: viewport.width; height: viewport.height;
-                        spacing: 14px;
-                        Panel {
-                            height: 142px;
-                            VerticalLayout {
-                                padding: 13px; spacing: 9px;
-                                HorizontalLayout {
-                                    Heading { text: I18n.tr-rules-example; vertical-alignment: center; }
-                                    Action { label: I18n.tr-add-rule; width: 132px; primary: true; activated => { root.unavailable(); } }
-                                    Action { label: I18n.tr-edit; width: 132px; activated => { root.unavailable(); } }
-                                    Action { label: I18n.tr-delete; width: 132px; activated => { root.unavailable(); } }
+                        VerticalLayout {
+                            x: 5 * viewport.width; y: 0px;
+                            width: viewport.width; height: viewport.height;
+                            spacing: 14px;
+                            Panel {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    padding: 28px; spacing: 14px;
+                                    Rectangle {
+                                        width: 84px; height: 84px; border-radius: 18px;
+                                        background: @linear-gradient(135deg, #f8d78a 0%, #d4a84f 50%, #b96c25 100%);
+                                        Image { source: @image-url("../assets/ambo-mark.svg"); width: 58px; height: 58px; }
+                                    }
+                                    Text { text: "AMBO"; color: Palette.gold; font-size: 38px; font-weight: 700; }
+                                    Heading { text: "Ayo Multi-Browser Organizer"; }
+                                    Caption { text: I18n.tr-version; color: Palette.gold; }
+                                    MutedText { text: I18n.tr-slogan; }
+                                    Rectangle { height: 1px; background: Palette.line; }
+                                    MutedText { text: I18n.tr-author; }
+                                    MutedText { text: I18n.tr-license; }
+                                    MutedText { text: I18n.tr-technology; }
+                                    Text { text: "github.com/Klucznik26/AyoMultiBrowserOrganizer"; font-size: 14px; color: Palette.gold; wrap: word-wrap; }
+                                    Action { label: I18n.tr-open-github; activated => { root.unavailable(); } }
+                                    Rectangle { vertical-stretch: 1; background: transparent; }
                                 }
-                                RuleRow { source: "01 · chatgpt.com"; formats: I18n.tr-images-only; destination: "Ayo"; }
-                            }
-                        }
-                        Panel {
-                            vertical-stretch: 1;
-                            VerticalLayout {
-                                padding: 15px; spacing: 10px;
-                                HorizontalLayout {
-                                    Heading { text: I18n.tr-rule-editor; vertical-alignment: center; }
-                                    Caption { text: I18n.tr-active; vertical-alignment: center; }
-                                    DemoSwitch { checked: true; }
-                                }
-                                HorizontalLayout {
-                                    spacing: 12px;
-                                    RuleField { label: I18n.tr-name; example: I18n.tr-rule-name; }
-                                    RuleField { label: I18n.tr-domain; example: "chatgpt.com"; }
-                                }
-                                RuleField { label: I18n.tr-extensions; example: "png, jpg, jpeg, webp, gif"; }
-                                HorizontalLayout {
-                                    spacing: 12px;
-                                    RuleField { label: I18n.tr-watched-folder; example: "~/Downloads"; }
-                                    RuleField { label: I18n.tr-destination; example: "~/Downloads/Ayo"; }
-                                }
-                                Caption { text: I18n.tr-collision; }
-                                HorizontalLayout {
-                                    spacing: 10px;
-                                    ChoiceChip { label: I18n.tr-rename; selected: root.demo-collision == 0; activated => { root.demo-collision = 0; } }
-                                    ChoiceChip { label: I18n.tr-skip; selected: root.demo-collision == 1; activated => { root.demo-collision = 1; } }
-                                }
-                                HorizontalLayout {
-                                    spacing: 8px;
-                                    Action { label: I18n.tr-move-up; activated => { root.unavailable(); } }
-                                    Action { label: I18n.tr-move-down; activated => { root.unavailable(); } }
-                                    Action { label: root.demo-result ? I18n.tr-reset-preview : I18n.tr-test-rule; activated => { root.demo-result = !root.demo-result; } }
-                                    Action { label: I18n.tr-save-rule; primary: true; activated => { root.unavailable(); } }
-                                }
-                                rule-trail := AmberTrail { active: root.demo-result; }
-                                Caption {
-                                    text: !root.demo-result ? I18n.tr-test-empty : rule-trail.complete ? I18n.tr-test-result : I18n.tr-test-running;
-                                }
-                                Rectangle { vertical-stretch: 1; background: transparent; }
-                            }
-                        }
-                    }
-
-                    VerticalLayout {
-                        x: 2 * viewport.width; y: 0px;
-                        width: viewport.width; height: viewport.height;
-                        spacing: 14px;
-                        Panel {
-                            vertical-stretch: 1;
-                            VerticalLayout {
-                                padding: 20px; spacing: 15px;
-                                Heading { text: I18n.tr-watched-folders; }
-                                MutedText { text: I18n.tr-watched-description; }
-                                HorizontalLayout {
-                                    spacing: 12px;
-                                    RuleField { label: I18n.tr-watched-directory; example: "~/Downloads"; }
-                                    Action { label: I18n.tr-browse; width: 132px; activated => { root.unavailable(); } }
-                                }
-                                HorizontalLayout { spacing: 10px; Action { label: I18n.tr-add-folder; primary: true; activated => { root.unavailable(); } } Action { label: I18n.tr-remove; activated => { root.unavailable(); } } Rectangle { horizontal-stretch: 1; background: transparent; } }
-                                Rectangle { height: 1px; background: Palette.line; }
-                                Heading { text: I18n.tr-destination-folders; }
-                                MutedText { text: I18n.tr-destination-description; }
-                                HorizontalLayout {
-                                    spacing: 12px;
-                                    RuleField { label: "AYO"; example: "~/Downloads/Ayo"; }
-                                    Action { label: I18n.tr-browse; width: 132px; activated => { root.unavailable(); } }
-                                }
-                                HorizontalLayout {
-                                    spacing: 12px;
-                                    RuleField { label: "GITHUB"; example: "~/Downloads/GitHub"; }
-                                    Action { label: I18n.tr-browse; width: 132px; activated => { root.unavailable(); } }
-                                }
-                                HorizontalLayout { spacing: 10px; Action { label: I18n.tr-add-folder; primary: true; activated => { root.unavailable(); } } Action { label: I18n.tr-remove; activated => { root.unavailable(); } } Rectangle { horizontal-stretch: 1; background: transparent; } }
-                                Rectangle { vertical-stretch: 1; background: transparent; }
-                                Caption { text: I18n.tr-paths-preview; }
-                            }
-                        }
-                    }
-
-                    VerticalLayout {
-                        x: 3 * viewport.width; y: 0px;
-                        width: viewport.width; height: viewport.height;
-                        spacing: 14px;
-                        HorizontalLayout {
-                            spacing: 8px;
-                            ChoiceChip { label: I18n.tr-today; selected: root.history-period == 0; activated => { root.history-period = 0; } }
-                            ChoiceChip { label: I18n.tr-seven-days; selected: root.history-period == 1; activated => { root.history-period = 1; } }
-                            ChoiceChip { label: I18n.tr-thirty-days; selected: root.history-period == 2; activated => { root.history-period = 2; } }
-                            ChoiceChip { label: I18n.tr-all-time; selected: root.history-period == 3; activated => { root.history-period = 3; } }
-                        }
-                        HorizontalLayout {
-                            spacing: 12px;
-                            Metric { label: I18n.tr-files-moved; value: root.history-period == 0 ? "42" : root.history-period == 1 ? "318" : root.history-period == 2 ? "1 206" : "2 846"; detail: I18n.tr-example-data; }
-                            Metric { label: I18n.tr-data-moved; value: root.history-period == 0 ? I18n.tr-today-mb : root.history-period == 1 ? I18n.tr-week-gb : root.history-period == 2 ? I18n.tr-month-gb : I18n.tr-total-gb; detail: I18n.tr-example-data; }
-                        }
-                        Panel {
-                            vertical-stretch: 1;
-                            VerticalLayout {
-                                padding: 15px; spacing: 8px;
-                                HorizontalLayout {
-                                    Heading { text: I18n.tr-operations; vertical-alignment: center; }
-                                    Action { label: I18n.tr-undo; width: 144px; activated => { root.unavailable(); } }
-                                }
-                                HistoryLine { name: "12:04 · image.png"; route: I18n.tr-route-ayo; size-label: I18n.tr-small-mb; result: I18n.tr-moved; }
-                                HistoryLine { name: "11:52 · source.zip"; route: I18n.tr-route-github; size-label: I18n.tr-archive-mb; result: I18n.tr-moved; }
-                                HistoryLine { name: "11:40 · sample.webp"; route: I18n.tr-permission-denied; size-label: "—"; result: I18n.tr-error; failed: true; }
-                                Rectangle { vertical-stretch: 1; background: transparent; }
-                            }
-                        }
-                        Panel {
-                            height: 116px;
-                            VerticalLayout {
-                                padding: 14px; spacing: 7px;
-                                Heading { text: I18n.tr-by-rule; }
-                                MutedText { text: I18n.tr-chatgpt-stats; }
-                                MutedText { text: I18n.tr-github-stats; }
-                                MutedText { text: I18n.tr-perchance-stats; }
-                            }
-                        }
-                    }
-
-                    VerticalLayout {
-                        x: 4 * viewport.width; y: 0px;
-                        width: viewport.width; height: viewport.height;
-                        spacing: 14px;
-                        Panel {
-                            vertical-stretch: 1;
-                            VerticalLayout {
-                                padding: 19px; spacing: 13px;
-                                Heading { text: I18n.tr-background-service; }
-                                HorizontalLayout {
-                                    VerticalLayout { spacing: 4px; Text { text: I18n.tr-autostart; color: Palette.ink; font-size: 15px; } Caption { text: I18n.tr-autostart-description; } }
-                                    DemoSwitch { }
-                                }
-                                HorizontalLayout {
-                                    VerticalLayout { spacing: 4px; Text { text: I18n.tr-keep-running; color: Palette.ink; font-size: 15px; } Caption { text: I18n.tr-daemon-planned; } }
-                                    Caption { text: I18n.tr-always; color: Palette.gold; vertical-alignment: center; }
-                                }
-                                RuleField { label: I18n.tr-interval-seconds; example: "30"; }
-                                Rectangle { height: 1px; background: Palette.line; }
-                                Heading { text: I18n.tr-language; }
-                                HorizontalLayout {
-                                    spacing: 10px;
-                                    ChoiceChip { label: "Polski"; selected: I18n.language == 0; activated => { I18n.language = 0; } }
-                                    ChoiceChip { label: "English"; selected: I18n.language == 1; activated => { I18n.language = 1; } }
-                                    ChoiceChip { label: "Українська"; selected: I18n.language == 2; activated => { I18n.language = 2; } }
-                                }
-                                Caption { text: I18n.tr-language-description; }
-                                HorizontalLayout {
-                                    VerticalLayout { spacing: 4px; Text { text: I18n.tr-notifications; color: Palette.ink; font-size: 15px; } Caption { text: I18n.tr-notifications-description; } }
-                                    DemoSwitch { }
-                                }
-                                Rectangle { height: 1px; background: Palette.line; }
-                                HorizontalLayout { spacing: 10px; Action { label: I18n.tr-import; activated => { root.unavailable(); } } Action { label: I18n.tr-export; activated => { root.unavailable(); } } Action { label: I18n.tr-save-settings; primary: true; activated => { root.unavailable(); } } }
-                                Rectangle { vertical-stretch: 1; background: transparent; }
-                            }
-                        }
-                    }
-
-                    VerticalLayout {
-                        x: 5 * viewport.width; y: 0px;
-                        width: viewport.width; height: viewport.height;
-                        spacing: 14px;
-                        Panel {
-                            vertical-stretch: 1;
-                            VerticalLayout {
-                                padding: 28px; spacing: 14px;
-                                Rectangle {
-                                    width: 84px; height: 84px; border-radius: 18px;
-                                    background: @linear-gradient(135deg, #f8d78a 0%, #d4a84f 50%, #b96c25 100%);
-                                    Image { source: @image-url("../assets/ambo-mark.svg"); width: 58px; height: 58px; }
-                                }
-                                Text { text: "AMBO"; color: Palette.gold; font-size: 38px; font-weight: 700; }
-                                Heading { text: "Ayo Multi-Browser Organizer"; }
-                                Caption { text: I18n.tr-version; color: Palette.gold; }
-                                MutedText { text: I18n.tr-slogan; }
-                                Rectangle { height: 1px; background: Palette.line; }
-                                MutedText { text: I18n.tr-author; }
-                                MutedText { text: I18n.tr-license; }
-                                MutedText { text: I18n.tr-technology; }
-                                Text { text: "github.com/Klucznik26/AyoMultiBrowserOrganizer"; font-size: 14px; color: Palette.gold; wrap: word-wrap; }
-                                Action { label: I18n.tr-open-github; activated => { root.unavailable(); } }
-                                Rectangle { vertical-stretch: 1; background: transparent; }
                             }
                         }
                     }
                 }
-            }
 
-            HorizontalLayout {
-                Caption { text: I18n.tr-footer; vertical-alignment: center; }
-                Rectangle { horizontal-stretch: 1; background: transparent; }
-                Caption { text: root.unavailable-notice ? I18n.tr-notice-unavailable : I18n.tr-notice-default; vertical-alignment: center; }
+                HorizontalLayout {
+                    Caption { text: I18n.tr-footer; vertical-alignment: center; }
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+                    Caption { text: root.unavailable-notice ? I18n.tr-notice-unavailable : I18n.tr-notice-default; vertical-alignment: center; }
+                }
             }
         }
     }

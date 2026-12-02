@@ -31,7 +31,7 @@ export component AmberSignature inherits Rectangle {
     in property <bool> pulse: false;
     in property <float> phase: 0;
     // Preserve the artwork aspect ratio in the sidebar's available space.
-    private property <length> artwork-width: min(self.width, 176px);
+    private property <length> artwork-width: min(self.width + 12px, 188px);
     private property <length> artwork-height: artwork-width * 190 / 360;
     background: transparent;
     Rectangle {

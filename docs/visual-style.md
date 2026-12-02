@@ -21,7 +21,7 @@ Use metallic gradients sparingly (logo and introductory panel).
 No continuous animation, blue or turquoise accents, or large neon glows.
 Buttons have 9 px corners, 220 ms hover transitions and a 120 ms press movement. Panels have
 15–16 px corners. Use the system font for now, with distinct type sizes.
-Keep native window decorations for desktop integration.
+Use native Slint client-side window decorations with compositor-managed moving and resizing.
 
 ## Navigation
 
@@ -126,3 +126,16 @@ gold gradient. The Slint overlay uses the exact two cubic centerline segments
 in the SVG's 360 × 190 viewBox, preserving its aspect ratio at 176 px wide.
 Existing Rust random pulse scheduling is unchanged. No JavaScript or font
 runtime dependency. Visual/build verification on Fedora remains open.
+
+### Custom title bar and signature sizing
+
+The approved SVG artwork and its exact curve are unchanged. Display width
+increases from 176 to 188 logical pixels (+6.8%), using 6 px of sidebar
+padding on either side while keeping the navigation rail at 220 px.
+The window now uses Slint's own 38 px dark title bar, a restrained gold
+separator, native WindowMoveArea, a 5 px resize border, minimize,
+maximize/restore (including double click) and close controls. No extra
+Rust or UI dependencies, icon redesign or service behavior changes.
+The default and minimum window heights increase by 38 px to preserve
+content space. Validate drag, resize, maximize and restore on Fedora/KDE,
+including Wayland and X11 where available.
