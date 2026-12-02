@@ -597,10 +597,10 @@ export component AmboWindow inherits Window {
                                 vertical-stretch: 1;
                                 VerticalLayout {
                                     padding: 28px; spacing: 14px;
-                                    Rectangle {
-                                        width: 84px; height: 84px; border-radius: 18px;
-                                        background: @linear-gradient(135deg, #f8d78a 0%, #d4a84f 50%, #b96c25 100%);
-                                        Image { source: @image-url("../assets/ambo-mark.svg"); width: 58px; height: 58px; }
+                                    Image {
+                                        width: 84px; height: 84px;
+                                        source: @image-url("../assets/amber-seal.svg");
+                                        image-fit: contain;
                                     }
                                     Text { text: "AMBO"; color: Palette.gold; font-size: 38px; font-weight: 700; }
                                     Heading { text: "Ayo Multi-Browser Organizer"; }
