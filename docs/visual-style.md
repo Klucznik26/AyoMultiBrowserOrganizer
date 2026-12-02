@@ -117,3 +117,12 @@ The first pulse starts after 900 ms, subsequent pulses after 4–12 s idle.
 The frame timer is stopped in idle intervals. The Slint overlay is kept
 instantiated and shown during each pulse, with a brighter head and denser tail.
 Fedora runtime verification remains necessary.
+
+### Approved Rouge Script signature
+
+The approved standalone SVG replaces the previous artwork byte for byte.
+Rouge Script glyphs are outlines, with a custom variable-width flourish and
+gold gradient. The Slint overlay uses the exact two cubic centerline segments
+in the SVG's 360 × 190 viewBox, preserving its aspect ratio at 176 px wide.
+Existing Rust random pulse scheduling is unchanged. No JavaScript or font
+runtime dependency. Visual/build verification on Fedora remains open.

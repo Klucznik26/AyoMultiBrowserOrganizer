@@ -8,17 +8,19 @@ component SignatureParticle inherits Rectangle {
     in property <length> diameter: 2px;
     in property <color> tint: #ffb14b;
     private property <float> p: max(0, min(1, root.position));
-    private property <bool> first: p <= 0.9;
-    private property <float> t: first ? p / 0.9 : (p - 0.9) / 0.1;
+    // The exact centreline of the approved SVG (viewBox 0 0 360 190).
+    private property <float> split: 0.507151;
+    private property <bool> first: p <= split;
+    private property <float> t: first ? p / split : (p - split) / (1 - split);
     private property <float> u: 1 - t;
     private property <float> bx: first
-        ? u*u*u*90 + 3*u*u*t*540 + 3*u*t*t*1430 + t*t*t*2040
-        : u*u*u*2040 + 3*u*u*t*2130 + 3*u*t*t*2070 + t*t*t*1920;
+        ? u*u*u*18 - 3*u*u*t*5 + 3*u*t*t*99 + t*t*t*165
+        : u*u*u*165 + 3*u*u*t*235 + 3*u*t*t*296 + t*t*t*344;
     private property <float> by: first
-        ? u*u*u*95 + 3*u*u*t*18 + 3*u*t*t*10 + t*t*t*65
-        : u*u*u*65 + 3*u*u*t*74 + 3*u*t*t*106 + t*t*t*114;
-    x: (bx + 42) / 2216 * canvas-width - self.width / 2;
-    y: (by + 742) / 890 * canvas-height - self.height / 2;
+        ? u*u*u*135 + 3*u*u*t*209 + 3*u*t*t*168 + t*t*t*146
+        : u*u*u*146 + 3*u*u*t*122 + 3*u*t*t*128 + t*t*t*142;
+    x: bx / 360 * canvas-width - self.width / 2;
+    y: by / 190 * canvas-height - self.height / 2;
     width: diameter; height: diameter;
     border-radius: diameter / 2;
     background: tint;
@@ -30,7 +32,7 @@ export component AmberSignature inherits Rectangle {
     in property <float> phase: 0;
     // Preserve the artwork aspect ratio in the sidebar's available space.
     private property <length> artwork-width: min(self.width, 176px);
-    private property <length> artwork-height: artwork-width * 890 / 2216;
+    private property <length> artwork-height: artwork-width * 190 / 360;
     background: transparent;
     Rectangle {
         width: root.artwork-width; height: root.artwork-height;
