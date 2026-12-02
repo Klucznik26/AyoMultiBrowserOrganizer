@@ -139,3 +139,13 @@ Rust or UI dependencies, icon redesign or service behavior changes.
 The default and minimum window heights increase by 38 px to preserve
 content space. Validate drag, resize, maximize and restore on Fedora/KDE,
 including Wayland and X11 where available.
+
+### Amber Seal — sidebar icon
+
+The approved bold-chevron A SVG is stored byte-for-byte as
+assets/amber-seal.svg. The upper-left 46 px logo uses the transparent
+SVG directly rather than placing it on the previous rounded gold square.
+Other locations and the Amber Signature are unchanged. The brush perimeter
+was extracted from the user-supplied Freepik archive; its redistribution
+license has not yet been established. Treat it as prototype artwork and
+resolve licensing before release. Fedora visual/build verification pending.
