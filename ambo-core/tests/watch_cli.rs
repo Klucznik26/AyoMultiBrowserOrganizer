@@ -33,6 +33,8 @@ fn live_watch_moves_and_excludes_second_instance() {
     assert!(String::from_utf8_lossy(&preview.stdout).contains("PREVIEW"));
     assert!(file.exists());
     assert!(!dst.join("image.png").exists());
+    let db_path = config.with_extension("history.sqlite3");
+    assert!(!db_path.exists(), "preview must not create history");
     let mut child = Running(Command::new(exe).arg("--watch-live").arg(&config).arg("1")
         .stdout(Stdio::null()).stderr(Stdio::inherit()).spawn().unwrap());
     let deadline = Instant::now() + Duration::from_secs(15);
@@ -43,6 +45,27 @@ fn live_watch_moves_and_excludes_second_instance() {
     }
     assert_eq!(fs::read(dst.join("image.png")).unwrap(), b"test content");
     assert!(!file.exists());
+    // The move is visible before the SQLite transaction necessarily commits.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let db = rusqlite::Connection::open_with_flags(&db_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+    db.busy_timeout(Duration::from_secs(2)).unwrap();
+    let row: (Vec<u8>, Vec<u8>, String, i64, String) = loop {
+        use rusqlite::OptionalExtension;
+        if let Some(row) = db.query_row("SELECT source,destination,domain,bytes,status FROM operations WHERE status='moved'", [],
+            |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional().unwrap() {
+            break row;
+        }
+        assert!(Instant::now() < deadline, "history was not finalized");
+        thread::sleep(Duration::from_millis(50));
+    };
+    use std::os::unix::ffi::OsStrExt;
+    assert_eq!(row.0, file.canonicalize().unwrap_or_else(|_| src.canonicalize().unwrap().join("image.png")).as_os_str().as_bytes());
+    assert_eq!(row.1, dst.canonicalize().unwrap().join("image.png").as_os_str().as_bytes());
+    assert_eq!(row.2, "chatgpt.com");
+    assert_eq!(row.3, 12);
+    assert_eq!(row.4, "moved");
+    let count: i64 = db.query_row("SELECT COUNT(*) FROM operations", [], |r| r.get(0)).unwrap();
+    assert_eq!(count, 1);
     let mut second = Running(Command::new(exe).arg("--watch-live").arg(&config).arg("1")
         .stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap());
     let deadline = Instant::now() + Duration::from_secs(5);
