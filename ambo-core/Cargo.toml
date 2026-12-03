@@ -9,3 +9,4 @@ url = "2"
 xattr = "1"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
+rusqlite = { version = "0.32", features = ["bundled"] }
