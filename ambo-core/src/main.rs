@@ -1,27 +1,48 @@
-use ambo_core::{metadata, mover::{move_file, MoveOutcome}, rules::{Config, first_match}, scanner};
+use ambo_core::{history::History, metadata, mover::{move_file, MoveOutcome}, rules::{Config, first_match}, scanner};
 use std::{collections::BTreeSet, env, fs, io, path::{Path, PathBuf}, os::fd::AsRawFd, thread, time::{Duration, Instant}};
 
 fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
 
-fn process(config: &Config, paths: &[PathBuf], live: bool) {
+fn process(config: &Config, paths: &[PathBuf], history: Option<&History>) -> Result<(), Box<dyn std::error::Error>> {
     for path in paths {
         match metadata::origin_host(path) {
             Ok(host) => if let Some(rule) = first_match(&config.rules, path, host.as_deref()) {
-                if live {
+                if let Some(db) = history {
+                    let bytes = match fs::symlink_metadata(path) {
+                        Ok(m) if m.is_file() => m.len(),
+                        _ => continue,
+                    };
+                    let id = db.begin(path, Some(&rule.destination), host.as_deref(), bytes)?;
                     match move_file(path, &rule.destination, rule.conflict) {
-                        Ok(MoveOutcome::Moved(target)) => println!("MOVED {:?} -> {:?}", path, target),
-                        Ok(MoveOutcome::Skipped) => println!("SKIP {:?}: conflict or same directory", path),
-                        Err(error) => eprintln!("MOVE ERROR {:?}: {}", path, error),
+                        Ok(MoveOutcome::Moved(target)) => {
+                            db.finish(id, "moved", Some(&target), None)?;
+                            println!("MOVED {:?} -> {:?}", path, target);
+                        }
+                        Ok(MoveOutcome::Skipped) => {
+                            db.finish(id, "skipped", None, Some("conflict or same directory"))?;
+                            println!("SKIP {:?}: conflict or same directory", path);
+                        }
+                        Err(error) => {
+                            db.finish(id, "error", None, Some(&error.to_string()))?;
+                            eprintln!("MOVE ERROR {:?}: {}", path, error);
+                        }
                     }
                 } else {
                     println!("PREVIEW {:?} -> {:?} (host={:?}, conflict={:?})", path, rule.destination, host, rule.conflict);
                 }
             },
-            Err(error) => eprintln!("SKIP {:?}: {}", path, error),
+            Err(error) => {
+                if let Some(db) = history {
+                    let id = db.begin(path, None, None, 0)?;
+                    db.finish(id, "error", None, Some(&error.to_string()))?;
+                }
+                eprintln!("SKIP {:?}: {}", path, error);
+            },
         }
     }
+    Ok(())
 }
 
 fn scan(source: &Path) -> io::Result<Vec<PathBuf>> {
@@ -41,7 +62,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
         _ => return Err(invalid("usage: ambo-core --dry-run CONFIG.toml | --watch-dry-run CONFIG.toml [SECONDS] | --watch-live CONFIG.toml [SECONDS]").into()),
     };
-    let mut config: Config = toml::from_str(&fs::read_to_string(&args[1])?)?;
+    let config_path = PathBuf::from(&args[1]).canonicalize()?;
+    let mut config: Config = toml::from_str(&fs::read_to_string(&config_path)?)?;
     for rule in &mut config.rules {
         if rule.enabled {
             rule.source = rule.source.canonicalize()?;
@@ -58,7 +80,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if !watch {
         for source in sources {
-            process(&config, &scan(&source)?, false);
+            process(&config, &scan(&source)?, None)?;
         }
         return Ok(());
     }
@@ -80,13 +102,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Some(handle)
     } else { None };
+    // Sidecar beside the configuration, never inside a watched directory.
+    let history = if live {
+        let db_path = config_path.with_extension("history.sqlite3");
+        if db_path.parent() == Some(source.as_path()) {
+            return Err(invalid("history database must be outside watched directory").into());
+        }
+        Some(History::open(&db_path)?)
+    } else { None };
     println!("WATCH {} {:?}; interval={}s", if live { "LIVE (moves enabled)" } else { "PREVIEW (no moves)" }, source, interval.as_secs());
     loop {
         match scan(source) {
             Ok(paths) => {
                 let ready = tracker.observe(&paths, Instant::now(), interval);
                 println!("SCAN candidates={} stable={}", paths.len(), ready.len());
-                process(&config, &ready, live);
+                process(&config, &ready, history.as_ref())?;
             }
             Err(error) => {
                 // A failed observation breaks the sequence of successful scans.
