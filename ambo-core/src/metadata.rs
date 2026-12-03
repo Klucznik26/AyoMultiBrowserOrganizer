@@ -5,9 +5,9 @@ use url::Url;
 pub fn origin_host(path: &Path) -> io::Result<Option<String>> {
     // GIO metadata is used by the original AyoDownload prototype.
     // Missing GIO or unavailable metadata must not prevent xattr fallback.
-    if let Ok(output) = Command::new("gio")
+    if let Ok(output) = Command::new("timeout")
         .env("LC_ALL", "C")
-        .args(["info", "-a", "metadata::download-uri", "--"])
+        .args(["--kill-after=1s", "5s", "gio", "info", "-a", "metadata::download-uri", "--"])
         .arg(path)
         .output()
     {
