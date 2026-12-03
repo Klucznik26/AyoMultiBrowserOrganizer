@@ -43,3 +43,30 @@ fn symlink_refused_and_missing_destination_preserves_source() {
     assert!(move_file(&src, &t.0.join("missing"), Conflict::Skip).is_err());
     assert_eq!(fs::read(src).unwrap(), b"data");
 }
+
+
+// Linux tmpfs is normally a different filesystem from the system temp dir.
+// This test is explicitly ignored unless a writable distinct mount is available.
+#[test]
+#[ignore = "requires writable /dev/shm on a different filesystem"]
+fn cross_device_failure_preserves_source_and_destination() {
+    use std::os::unix::fs::MetadataExt;
+    let t = Sandbox::new();
+    let dest = loop {
+        let p = PathBuf::from("/dev/shm").join(format!("ambo-cross-{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed)));
+        match fs::create_dir(&p) {
+            Ok(()) => break Sandbox(p),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => panic!("{e}"),
+        }
+    };
+    assert_ne!(fs::metadata(&t.0).unwrap().dev(), fs::metadata(&dest.0).unwrap().dev(), "test requires different devices");
+    let src = t.0.join("file.png");
+    fs::write(&src, b"source data").unwrap();
+    fs::write(dest.0.join("file.png"), b"existing").unwrap();
+    let error = move_file(&src, &dest.0, Conflict::Rename).unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(libc::EXDEV));
+    assert_eq!(fs::read(&src).unwrap(), b"source data");
+    assert_eq!(fs::read(dest.0.join("file.png")).unwrap(), b"existing");
+    assert_eq!(fs::read_dir(&dest.0).unwrap().count(), 1);
+}
