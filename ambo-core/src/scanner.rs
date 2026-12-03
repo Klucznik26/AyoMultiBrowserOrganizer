@@ -2,6 +2,17 @@ use std::{fs, io, path::{Path, PathBuf}, time::{Duration, SystemTime}};
 
 /// Conservative first-pass filter. Age alone cannot prove a download finished.
 /// The CLI only previews candidates; a later daemon must check stability across scans.
+pub fn partial_exists(path: &Path) -> bool {
+    [".part", ".crdownload", ".download", ".tmp", ".partial"].iter().any(|suffix| {
+        let mut name = path.as_os_str().to_os_string();
+        name.push(suffix);
+        match fs::symlink_metadata(PathBuf::from(name)) {
+            Ok(_) => true,
+            Err(e) => e.kind() != io::ErrorKind::NotFound,
+        }
+    })
+}
+
 pub fn candidates(directory: &Path, min_age: Duration) -> io::Result<Vec<PathBuf>> {
     let mut result = Vec::new();
     for entry in fs::read_dir(directory)? {
@@ -11,7 +22,7 @@ pub fn candidates(directory: &Path, min_age: Duration) -> io::Result<Vec<PathBuf
         if lower.starts_with('.') || [".part", ".crdownload", ".download", ".tmp", ".partial"].iter().any(|s| lower.ends_with(s)) { continue; }
         if !entry.file_type()?.is_file() { continue; }
         let meta = fs::symlink_metadata(entry.path())?;
-        if !meta.is_file() || meta.len() == 0 { continue; }
+        if !meta.is_file() || meta.len() == 0 || partial_exists(&entry.path()) { continue; }
         let age = SystemTime::now().duration_since(meta.modified()?).unwrap_or_default();
         if age >= min_age { result.push(entry.path()); }
     }
@@ -25,7 +36,7 @@ pub fn candidates(directory: &Path, min_age: Duration) -> io::Result<Vec<PathBuf
 use std::{collections::{HashMap, HashSet}, os::unix::fs::MetadataExt, time::Instant};
 
 #[derive(Debug, PartialEq, Eq)]
-struct Stamp {
+pub struct Stamp {
     dev: u64,
     ino: u64,
     len: u64,
@@ -36,7 +47,7 @@ struct Stamp {
 }
 
 impl Stamp {
-    fn from_metadata(m: &fs::Metadata) -> Self {
+    pub fn from_metadata(m: &fs::Metadata) -> Self {
         Self { dev: m.dev(), ino: m.ino(), len: m.len(), mtime: m.mtime(),
             mtime_nsec: m.mtime_nsec(), ctime: m.ctime(), ctime_nsec: m.ctime_nsec() }
     }
@@ -48,6 +59,13 @@ pub struct StabilityTracker {
 }
 
 impl StabilityTracker {
+    pub fn still_stable(&self, path: &Path) -> bool {
+        self.observations.get(path).is_some_and(|(stamp, _)| {
+            fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && *stamp == Stamp::from_metadata(&m))
+                && !partial_exists(path)
+        })
+    }
+
     /// Call once per complete scan of all watched directories.
     pub fn observe(&mut self, paths: &[PathBuf], now: Instant, stable_for: Duration) -> Vec<PathBuf> {
         let mut seen = HashSet::new();
@@ -58,7 +76,7 @@ impl StabilityTracker {
                 self.observations.remove(path);
                 continue;
             };
-            if !meta.is_file() || meta.len() == 0 {
+            if !meta.is_file() || meta.len() == 0 || partial_exists(path) {
                 self.observations.remove(path);
                 continue;
             }
