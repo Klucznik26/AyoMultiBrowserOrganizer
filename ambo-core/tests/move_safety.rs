@@ -49,7 +49,7 @@ fn symlink_refused_and_missing_destination_preserves_source() {
 // This test is explicitly ignored unless a writable distinct mount is available.
 #[test]
 #[ignore = "requires writable /dev/shm on a different filesystem"]
-fn cross_device_failure_preserves_source_and_destination() {
+fn cross_device_skip_and_verified_rename() {
     use std::os::unix::fs::MetadataExt;
     let t = Sandbox::new();
     let dest = loop {
@@ -64,9 +64,20 @@ fn cross_device_failure_preserves_source_and_destination() {
     let src = t.0.join("file.png");
     fs::write(&src, b"source data").unwrap();
     fs::write(dest.0.join("file.png"), b"existing").unwrap();
-    let error = move_file(&src, &dest.0, Conflict::Rename).unwrap_err();
-    assert_eq!(error.raw_os_error(), Some(libc::EXDEV));
+    xattr::set(&src, "user.xdg.origin.url", b"https://chatgpt.com/test").unwrap();
+    let before = fs::metadata(&src).unwrap();
+    assert_eq!(move_file(&src, &dest.0, Conflict::Skip).unwrap(), MoveOutcome::Skipped);
     assert_eq!(fs::read(&src).unwrap(), b"source data");
     assert_eq!(fs::read(dest.0.join("file.png")).unwrap(), b"existing");
     assert_eq!(fs::read_dir(&dest.0).unwrap().count(), 1);
+    let target = dest.0.join("file (1).png");
+    assert_eq!(move_file(&src, &dest.0, Conflict::Rename).unwrap(), MoveOutcome::Moved(target.clone()));
+    assert!(!src.exists());
+    assert_eq!(fs::read(&target).unwrap(), b"source data");
+    assert_eq!(fs::read(dest.0.join("file.png")).unwrap(), b"existing");
+    assert_eq!(xattr::get(&target, "user.xdg.origin.url").unwrap().unwrap(), b"https://chatgpt.com/test");
+    let after = fs::metadata(&target).unwrap();
+    assert_eq!(before.mode() & 0o777, after.mode() & 0o777);
+    assert_eq!(before.modified().unwrap(), after.modified().unwrap());
+    assert_eq!(fs::read_dir(&dest.0).unwrap().count(), 2);
 }
