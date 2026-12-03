@@ -20,9 +20,19 @@ pub struct Rule {
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub rules: Vec<Rule>,
+    #[serde(default)]
+    pub stable_seconds: Option<u64>,
+    #[serde(default)]
+    pub interval_seconds: Option<u64>,
+    #[serde(default)]
+    pub min_age_seconds: Option<u64>,
 }
 
 impl Rule {
+    pub fn extension_matches(&self, path: &Path) -> bool {
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+        self.enabled && self.extensions.iter().any(|e| e == "*" || (!ext.is_empty() && e.trim_start_matches('.').eq_ignore_ascii_case(ext)))
+    }
     pub fn matches(&self, path: &Path, host: Option<&str>) -> bool {
         if !self.enabled || path.parent() != Some(self.source.as_path()) { return false; }
         let domain = self.domain.trim().trim_end_matches('.').to_ascii_lowercase();
